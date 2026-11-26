@@ -22,6 +22,13 @@
   ・チェック表の項目 ……… const CHECKS
   ・イラスト ………………… const ICONS（SVGで追加できます）
   ・リンクの例に使うURL …… const LINK_SAMPLE
+  ■ スライド表示（授業で全画面に映す機能）
+  ・説明欄の「🖥 スライド表示」ボタンで、各回の説明・テーマの例・動きの例を
+    1ページずつ全画面で表示します。
+  ・スライドは LESSONS / JS_EXAMPLES / THEMES の内容から自動で作られます。
+    スライド用の文章を別に書く必要はなく、説明を直すとスライドも変わります。
+  ・作り方は「スライド表示」の節（buildLessonSlides 関数）にあります。
+    小見出し（type: "h"）ごとに1枚になり、コード例が3つ以上続くと次の1枚に分かれます。
   ■ 先生用タブの表示
   ・URLの最後に ?teacher をつけて開いたときだけ「先生用」タブが出ます。
     例）https://techlab-contents.github.io/gijutsu-lab/web-page/?teacher
@@ -191,6 +198,39 @@
   #overlay .ov-bar { display: flex; justify-content: space-between; align-items: center; color: #fff; padding-bottom: 8px; font-size: 16px; }
   #overlay iframe { flex: 1; border: none; border-radius: 8px; background: #fff; }
 
+  /* スライド表示（授業で全画面に映す）
+     文字の大きさは #slideBody の font-size で決まり、内容が収まる大きさに自動で調整されます。 */
+  #slides { position: fixed; inset: 0; z-index: 30; background: #fff; display: none; flex-direction: column; outline: none; }
+  #slides.show { display: flex; }
+  #slides .sl-top { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--main); color: #fff; font-size: 16px; }
+  #slides .sl-name { font-weight: bold; }
+  #slides .sl-tools { margin-left: auto; display: flex; gap: 8px; }
+  #slides .sl-bar { height: 5px; background: #dbe6f7; }
+  #slides .sl-bar i { display: block; height: 100%; width: 0; background: #f0b400; transition: width .2s; }
+  #slideBody { flex: 1; min-height: 0; display: flex; overflow: auto; padding: 3vh 6vw; line-height: 1.7; }
+  #slideInner { margin: auto; width: 100%; max-width: 1400px; }
+  #slideInner h2 { font-size: 1.3em; margin: 0 0 .5em; color: var(--main-dark); border-left: .22em solid var(--main); padding-left: .5em; }
+  #slideInner h3 { font-size: 1.05em; margin: 0 0 .3em; border-left: .2em solid var(--main); padding-left: .4em; }
+  #slideInner p { margin: .4em 0; }
+  #slideInner ul, #slideInner ol { padding-left: 1.5em; margin: .4em 0; }
+  #slideInner li { margin: .25em 0; }
+  #slideInner .goal, #slideInner .note, #slideInner .end { padding: .5em .8em; border-radius: .4em; }
+  #slideInner .codebox { margin: .6em 0; }
+  #slideInner .codebox pre { font-size: .75em; padding: .6em .8em; }
+  #slideInner .codebox .cb-bar { font-size: .6em; padding: .3em .8em; }
+  #slideInner table.tbl { font-size: .8em; }
+  #slideInner table.tbl th, #slideInner table.tbl td { padding: .3em .5em; }
+  #slideInner code { font-size: .9em; }
+  #slideInner .s-title { text-align: center; }
+  #slideInner .s-title h1 { font-size: 1.9em; color: var(--main-dark); margin: 0 0 .6em; line-height: 1.4; }
+  #slideInner .s-title .goal, #slideInner .s-title .note { text-align: left; }
+  #slideInner .s-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(11em, 1fr)); gap: .6em 1.4em; }
+  #slides .sl-foot { display: flex; justify-content: center; align-items: center; gap: 16px; padding: 8px; background: #eef1f5; border-top: 1px solid var(--line); }
+  #slides .sl-foot .btn { background: var(--main); color: #fff; font-size: 17px; padding: 8px 24px; }
+  #slides .sl-foot .btn:hover { background: var(--main-dark); }
+  #slides .sl-foot .btn:disabled { opacity: .35; cursor: default; background: var(--main); }
+  #slides .sl-count { min-width: 96px; text-align: center; font-weight: bold; color: var(--sub); font-size: 17px; }
+
   /* トースト */
   #toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: #fff;
@@ -225,7 +265,9 @@
 
 <main id="main">
   <section id="guide">
-    <div class="sec-title">📘 説明 <span class="right"><button class="mini" id="btnHideGuide">説明をとじる ◀</button></span></div>
+    <div class="sec-title">📘 説明 <span class="right">
+      <button class="mini" id="btnSlides" title="この説明を全画面のスライドで表示します（授業で映すときに使います）">🖥 スライド表示</button>
+      <button class="mini" id="btnHideGuide">説明をとじる ◀</button></span></div>
     <div id="guideBody"></div>
   </section>
 
@@ -259,6 +301,24 @@
       <button class="btn" id="btnCloseFull">✕ とじる</button>
     </span></div>
   <iframe id="previewFull" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" title="大きく表示"></iframe>
+</div>
+
+<div id="slides" tabindex="-1" aria-label="スライド表示">
+  <div class="sl-top">
+    <span class="sl-name" id="slName"></span>
+    <span class="sl-tools">
+      <button class="btn" id="slSmaller" title="文字を小さくする（−キー）">A−</button>
+      <button class="btn" id="slLarger" title="文字を大きくする（＋キー）">A＋</button>
+      <button class="btn" id="slClose" title="スライド表示を終わる（Escキー）">✕ 終了</button>
+    </span>
+  </div>
+  <div class="sl-bar"><i id="slProg"></i></div>
+  <div id="slideBody"><div id="slideInner"></div></div>
+  <div class="sl-foot">
+    <button class="btn" id="slPrev">◀ 前へ</button>
+    <span class="sl-count" id="slCount"></span>
+    <button class="btn" id="slNext">次へ ▶</button>
+  </div>
 </div>
 
 <div id="toast"></div>
@@ -314,28 +374,28 @@ const THEMES = [
 /* チェック表（自動判定）
    test(doc, code) が true なら ✔ になります。auto:false は自分で確認する項目です。 */
 const CHECKS = [
-  { label: "タイトル（h1）を自分のテーマに変えた", hint: "「〇〇」が残っていないか", lesson: 1,
+  { label: "タイトル（h1）を自分のテーマに変えた", hint: "「〇〇」が残っていないか", lesson: 2,
     test: (d) => { const h = d.querySelector("h1"); return !!h && h.textContent.trim() !== "" && !h.textContent.includes("〇〇"); } },
   { label: "段落（p）が3つ以上ある", hint: "<p>〜</p>", lesson: 1,
     test: (d) => d.querySelectorAll("p").length >= 3 },
-  { label: "小見出し（h2）が2つ以上ある", hint: "<h2>〜</h2>", lesson: 2,
+  { label: "小見出し（h2）が2つ以上ある", hint: "<h2>〜</h2>", lesson: 1,
     test: (d) => d.querySelectorAll("h2").length >= 2 },
-  { label: "箇条書き（ul / ol）を使った", hint: "<ul><li>〜</li></ul>", lesson: 2,
+  { label: "箇条書き（ul / ol）を使った", hint: "<ul><li>〜</li></ul>", lesson: 1,
     test: (d) => d.querySelectorAll("ul li, ol li").length >= 2 },
-  { label: "CSSで色を2か所以上指定した", hint: "color: / background-color:", lesson: 3,
+  { label: "CSSで色を2か所以上指定した", hint: "color: / background-color:", lesson: 2,
     test: (d) => { const s = [...d.querySelectorAll("style")].map(x => x.textContent).join(""); return (s.match(/(^|[^-])color\s*:|background(-color)?\s*:/g) || []).length >= 2; } },
-  { label: "CSSで枠や余白を使った", hint: "border: / padding: / border-radius:", lesson: 3,
+  { label: "CSSで枠や余白を使った", hint: "border: / padding: / border-radius:", lesson: 2,
     test: (d) => { const s = [...d.querySelectorAll("style")].map(x => x.textContent).join(""); return /border\s*:|padding\s*:|border-radius\s*:/.test(s); } },
-  { label: "リンク（a）を使った", hint: "<a href=\"#…\">もくじ</a> など", lesson: 2,
+  { label: "リンク（a）を使った", hint: "<a href=\"#…\">もくじ</a> など", lesson: 1,
     test: (d) => d.querySelectorAll("a[href]").length >= 1 },
-  { label: "イラスト（img）を入れて、alt（説明）をつけた", hint: "「イラスト」タブから挿入", lesson: 3,
+  { label: "イラスト（img）を入れて、alt（説明）をつけた", hint: "「イラスト」タブから挿入", lesson: 2,
     test: (d) => { const im = [...d.querySelectorAll("img")]; return im.length >= 1 && im.every(i => (i.getAttribute("alt") || "").trim() !== ""); } },
-  { label: "ボタンを押すと何かが変わる（JavaScript）", hint: "<button> と <script>", lesson: 4,
+  { label: "ボタンを押すと何かが変わる（JavaScript）", hint: "<button> と <script>", lesson: 3,
     test: (d) => !!d.querySelector("button") && [...d.querySelectorAll("script")].some(s => s.textContent.trim().length > 10) },
-  { label: "画像は「イラスト」タブのものだけを使った（ルール）", hint: "写真やネットの画像を使わない", lesson: 3,
+  { label: "画像は「イラスト」タブのものだけを使った（ルール）", hint: "写真やネットの画像を使わない", lesson: 2,
     test: (d) => [...d.querySelectorAll("img")].every(i => (i.getAttribute("src") || "").startsWith("data:image/svg+xml")) },
   { label: "名前・写真など個人がわかる情報を書いていない", hint: "自分で確認", lesson: 2, auto: false },
-  { label: "新1年生が読んで分かる言葉で書いた", hint: "自分で確認", lesson: 5, auto: false },
+  { label: "新1年生が読んで分かる言葉で書いた", hint: "自分で確認", lesson: 4, auto: false },
 ];
 
 /* リンクの例に使うURL（学校のホームページなどに変えてもよい） */
@@ -509,33 +569,83 @@ const GALLERY = { folder: "works/", grade: 3, maxClass: 8, maxNo: 40 };
          "goal" "note" "end"（色つきの枠） "html"（表などをそのまま書く） */
 const LESSONS = [
   {
-    tab: "第1回", title: "第1回　Webページのしくみとテーマ決め",
+    tab: "第1回", title: "第1回　Webページのしくみとタグ",
     blocks: [
-      { type: "goal", html: "<b>めあて</b>：Webページが見えるしくみを知り、HTMLで見出しと文章を書く。" },
+      { type: "goal", html: "<b>めあて</b>：Webページが見えるしくみと「タグ」の意味を知り、いくつかのタグの種類を使えるようになる。" },
       { type: "h", text: "Webページはどうやって見えている？" },
       { type: "list", items: [
         "Webページは <b>HTML</b> という「文字だけのファイル」でできています。",
         "ファイルは <b>Webサーバー</b> に置かれていて、<b>ブラウザ</b>（Chromeなど）が受け取って、見た目に直して表示します。",
         "HTMLは <b>タグ</b>（<code>&lt;h1&gt;</code> など）で「ここは見出し」「ここは文章」と意味をつけます。",
       ] },
+      { type: "h", text: "タグとは？" },
+      { type: "p", html: "<b>タグ</b>は、文章に「ここは見出し」「ここは段落」と<b>意味をつける目印</b>です。<code>&lt;</code> と <code>&gt;</code> ではさんで書きます。" },
+      { type: "code", label: "タグの書き方（しくみ）", code: "<p>こんにちは</p>", noInsert: true },
+      { type: "list", items: [
+        "<code>&lt;p&gt;</code>：<b>開始タグ</b>。「ここから段落」という合図。",
+        "<code>&lt;/p&gt;</code>：<b>終了タグ</b>。「ここまで」という合図。<b>「/」</b>がつく。",
+        "2つのタグではさまれた文字が、画面に表示される。",
+      ] },
+      { type: "note", html: "<b>ポイント</b>：終了タグの「/」を忘れると、表示がくずれます。" },
+      { type: "h", text: "ページ全体の形（html・head・body）" },
+      { type: "code", label: "どのページも、この形でできている", code: "<html>\n<head>\n  <title>ブラウザのタブに出る名前</title>\n</head>\n<body>\n  ここに書いたものが画面に表示される\n</body>\n</html>", noInsert: true },
+      { type: "list", items: [
+        "<code>&lt;head&gt;</code>：ページの情報（タイトルなど）。画面には表示されない。",
+        "<code>&lt;body&gt;</code>：画面に表示される中身。今回おもに書き換えるのはここ。",
+      ] },
+      { type: "h", text: "いろいろなタグ（早見表）" },
+      { type: "html", html: `<table class="tbl">
+        <tr><th>タグ</th><th>意味</th><th>使うところ</th></tr>
+        <tr><td><code>h1</code></td><td>大見出し</td><td>ページの題名（1つだけ）</td></tr>
+        <tr><td><code>h2</code></td><td>小見出し</td><td>内容のまとまりごとの題名</td></tr>
+        <tr><td><code>p</code></td><td>段落</td><td>文章</td></tr>
+        <tr><td><code>ul</code> と <code>li</code></td><td>箇条書き（・）</td><td>項目を並べるとき</td></tr>
+        <tr><td><code>ol</code> と <code>li</code></td><td>番号つきの箇条書き</td><td>順番があるとき</td></tr>
+        <tr><td><code>strong</code></td><td>太字（強調）</td><td>大事なところ</td></tr>
+        <tr><td><code>a</code></td><td>リンク</td><td>クリックで別の場所へ移動</td></tr>
+      </table>` },
+      { type: "h", text: "見出し・段落のタグ" },
+      { type: "code", label: "小見出し", code: "<h2>小見出しを書きます</h2>" },
+      { type: "code", label: "段落（文章）", code: "<p>ここに文章を書きます。</p>" },
+      { type: "h", text: "箇条書きのタグ" },
+      { type: "code", label: "箇条書き（・が付きます）", code: "<ul>\n  <li>1つめ</li>\n  <li>2つめ</li>\n  <li>3つめ</li>\n</ul>" },
+      { type: "code", label: "番号付きの箇条書き", code: "<ol>\n  <li>はじめに</li>\n  <li>つぎに</li>\n  <li>さいごに</li>\n</ol>" },
+      { type: "h", text: "太字のタグ" },
+      { type: "code", label: "大事なところを太字にする", code: "<strong>大事なところ</strong>" },
+      { type: "p", html: "「ここが大事！」というところにだけ使おう。全部を太字にすると、目立たなくなります。" },
+      { type: "h", text: "リンクのタグ" },
+      { type: "p", html: "<b>リンク</b>は、クリックすると別の場所に移動できるしくみです。Webページどうしがリンクでつながっているので「Web（クモの巣）」と呼ばれます。" },
+      { type: "code", label: "① もくじ（同じページの中の小見出しへ移動）", code: "<p>もくじ：<a href=\"#part1\">〇〇とは</a>｜<a href=\"#part2\">〇〇のコツ</a></p>" },
+      { type: "code", label: "② 移動先の小見出しに id をつける", code: "<h2 id=\"part1\">〇〇とは</h2>" },
+      { type: "p", html: "<code>href=\"#part1\"</code> と <code>id=\"part1\"</code> の名前をそろえると、その場所へ移動します。" },
+      { type: "code", label: "③ ほかのWebページへのリンク（新しいタブで開く）", code: `<a href="${LINK_SAMPLE.url}" target="_blank">${LINK_SAMPLE.label}</a>` },
       { type: "h", text: "やってみよう" },
+      { type: "p", html: "今日は、タグの練習です。<b>テーマは次回きちんと決める</b>ので、今回は仮のテーマ（好きなこと）でかまいません。" },
       { type: "list", ordered: true, items: [
         "上の <b>出席番号</b> の欄に、番号を<b>4桁</b>で入れる（例：3年1組5番 → <b>3105</b>）。",
-        "「テーマの例」タブを参考に、自分のテーマを決める（<b>例にないテーマでもOK</b>。ほかの人と同じでもOK）。",
-        "コードの <code>〇〇</code> を自分のテーマに書き換える（<code>&lt;title&gt;</code> と <code>&lt;h1&gt;</code> の2か所）。",
+        "コードの <code>〇〇</code> を、仮のテーマに書き換える（<code>&lt;title&gt;</code> と <code>&lt;h1&gt;</code> の2か所）。",
         "段落 <code>&lt;p&gt;</code> を増やして、文章を3つ以上書く。",
+        "小見出し <code>&lt;h2&gt;</code> を2つ以上つくり、箇条書き <code>&lt;ul&gt;</code> を1つ入れる。",
+        "ページの上のほうに「もくじ」をつくり、小見出しへのリンクをつける。",
       ] },
-      { type: "code", label: "段落を1つ追加する例", code: "<p>ここに文章を書きます。</p>" },
-      { type: "note", html: "<b>ポイント</b>：タグは <code>&lt;p&gt;</code> で始めて <code>&lt;/p&gt;</code> で終わります。「/」を忘れると表示がくずれます。" },
+      { type: "note", html: "<b>ポイント</b>：コードを入れたい場所をクリックしてから「ここに挿入」を押すと、その場所に入ります。" },
       { type: "end", html: "<b>時間の終わりに</b>：「⬇ ダウンロード」を押し、Classroom の課題に提出する。" },
     ],
   },
   {
-    tab: "第2回", title: "第2回　ページの組み立てと情報モラル",
+    tab: "第2回", title: "第2回　テーマ決めとCSS（見た目）",
     blocks: [
-      { type: "goal", html: "<b>めあて</b>：読む人を考えてページを組み立て、小見出しや箇条書きで分かりやすくする。" },
+      { type: "goal", html: "<b>めあて</b>：新1年生に伝えるテーマを決め、CSSで見やすく伝わりやすいページにする。" },
       { type: "h", text: "はじめに：前回の続きを開く" },
       { type: "p", html: "「📂 読み込み」で前回ダウンロードしたファイルを開きます（同じ端末なら、自動で前回の続きが出ています）。" },
+      { type: "h", text: "テーマを決める" },
+      { type: "p", html: "新1年生に向けて「これを知っておくと安心！」「中学校って楽しそう！」と思えることを伝えるページをつくります。" },
+      { type: "list", ordered: true, items: [
+        "「テーマの例」タブを見て、自分のテーマを決める（<b>例にないテーマでもOK</b>。ほかの人と同じでもOK）。",
+        "新1年生に伝えたいことを3つ考える（それぞれが小見出しになる）。",
+        "コードの題名（<code>&lt;title&gt;</code> と <code>&lt;h1&gt;</code>）を、決めたテーマに書き換える。",
+      ] },
+      { type: "note", html: "<b>ポイント</b>：自分の体験や工夫を入れると、自分だけのページになります。" },
       { type: "h", text: "Webで公開するときのルール" },
       { type: "list", items: [
         "<b>画像は「イラスト」タブのものだけ</b>：写真には人が写りこみやすく、ネットの画像には<b>著作権</b>があります。",
@@ -543,31 +653,6 @@ const LESSONS = [
         "<b>個人がわかる情報を書かない</b>：自分や友だちの名前、顔、住所など。",
         "<b>人を悪く言わない</b>：先生・友だち・部活などを悪く書かない。",
       ] },
-      { type: "h", text: "使えるタグ" },
-      { type: "code", label: "小見出し", code: "<h2>小見出しを書きます</h2>" },
-      { type: "code", label: "箇条書き（・が付きます）", code: "<ul>\n  <li>1つめ</li>\n  <li>2つめ</li>\n  <li>3つめ</li>\n</ul>" },
-      { type: "code", label: "番号付きの箇条書き", code: "<ol>\n  <li>はじめに</li>\n  <li>つぎに</li>\n  <li>さいごに</li>\n</ol>" },
-      { type: "code", label: "大事なところを太字にする", code: "<strong>大事なところ</strong>" },
-      { type: "h", text: "リンクをつける" },
-      { type: "p", html: "<b>リンク</b>は、クリックすると別の場所に移動できるしくみです。Webページどうしがリンクでつながっているので「Web（クモの巣）」と呼ばれます。" },
-      { type: "code", label: "① もくじ（同じページの中の小見出しへ移動）", code: "<p>もくじ：<a href=\"#part1\">〇〇とは</a>｜<a href=\"#part2\">〇〇のコツ</a></p>" },
-      { type: "code", label: "② 移動先の小見出しに id をつける", code: "<h2 id=\"part1\">〇〇とは</h2>" },
-      { type: "p", html: "<code>href=\"#part1\"</code> と <code>id=\"part1\"</code> の名前をそろえると、その場所へ移動します。" },
-      { type: "code", label: "③ ほかのWebページへのリンク（新しいタブで開く）", code: `<a href="${LINK_SAMPLE.url}" target="_blank">${LINK_SAMPLE.label}</a>` },
-      { type: "h", text: "やってみよう" },
-      { type: "list", ordered: true, items: [
-        "新1年生が知りたいことを3つ考え、それぞれを <code>&lt;h2&gt;</code> の小見出しにする。",
-        "小見出しの下に、文章か箇条書きで説明を書く。",
-        "ページの上のほうに「もくじ」をつくり、小見出しへのリンクをつける。",
-      ] },
-      { type: "note", html: "<b>ポイント</b>：コードを入れたい場所をクリックしてから「ここに挿入」を押すと、その場所に入ります。" },
-      { type: "end", html: "<b>時間の終わりに</b>：「⬇ ダウンロード」→ Classroom に提出（同じ課題に上書きでOK）。" },
-    ],
-  },
-  {
-    tab: "第3回", title: "第3回　CSSで見やすくする",
-    blocks: [
-      { type: "goal", html: "<b>めあて</b>：CSSで色や枠を指定し、読みやすく伝わりやすいページにする。" },
       { type: "h", text: "CSSとは" },
       { type: "p", html: "HTMLが「中身」、<b>CSS</b> は「見た目」を決めます。コードの上のほうにある <code>&lt;style&gt;</code> 〜 <code>&lt;/style&gt;</code> の中に書きます。" },
       { type: "code", label: "書き方のきまり", code: "h2 {\n  color: #c0392b;\n}", noInsert: true },
@@ -591,11 +676,19 @@ const LESSONS = [
         "<code>width</code>：画像の横幅。数字を変えると大きさが変わります。",
       ] },
       { type: "code", label: "イラストを右に寄せて、文章を横に回りこませるCSS", code: "img {\n  float: right;\n  margin-left: 10px;\n}" },
-      { type: "end", html: "<b>時間の終わりに</b>：「⬇ ダウンロード」→ Classroom に提出。" },
+      { type: "h", text: "作業時間" },
+      { type: "p", html: "ここからは作業時間です。説明を見ながら、自分のペースで進めよう。" },
+      { type: "list", ordered: true, items: [
+        "テーマに合わせて、文章と小見出しを書き足す。",
+        "CSSで色や枠をつけて、見やすくする。",
+        "イラストを1つ以上入れる（<code>alt</code> も忘れずに）。",
+        "「チェック表」タブで、✔ がついていない項目を確認する。",
+      ] },
+      { type: "end", html: "<b>時間の終わりに</b>：「⬇ ダウンロード」→ Classroom に提出（同じ課題に上書きでOK）。" },
     ],
   },
   {
-    tab: "第4回", title: "第4回　ボタンで動きをつける（JavaScript）",
+    tab: "第3回", title: "第3回　ボタンで動きをつける（JavaScript）",
     blocks: [
       { type: "goal", html: "<b>めあて</b>：JavaScriptで、見る人の操作に反応するしくみ（双方向性）をつくる。" },
       { type: "h", text: "JavaScriptとは" },
@@ -609,18 +702,19 @@ const LESSONS = [
         "<code>getElementById(\"answer\")</code>：<code>id=\"answer\"</code> の場所を探す。",
         "<code>textContent = \"…\"</code>：その場所の文字を書き換える。",
       ] },
-      { type: "h", text: "チャレンジ" },
+      { type: "note", html: "<b>動かないとき</b>：<code>id</code> の名前が2か所で同じか、<code>\"</code> や <code>)</code> が抜けていないかを確認しよう。" },
+      { type: "h", text: "作業時間" },
       { type: "p", html: "<b>「動きの例」タブ</b>に、2択クイズ・くわしく見る・いいねボタン・くじ・カウントダウンなど9種類の例があります。自分のページに合うものを入れてみよう。" },
-      { type: "list", items: [
+      { type: "list", ordered: true, items: [
         "クイズの問題と答えを、自分のテーマに合わせて書き換える。",
         "2問目をつくる（<code>id</code> と関数名を <code>answer2</code>・<code>showAnswer2</code> のように変える）。",
+        "「チェック表」タブで、✔ がついていない項目を仕上げる。",
       ] },
-      { type: "note", html: "<b>動かないとき</b>：<code>id</code> の名前が2か所で同じか、<code>\"</code> や <code>)</code> が抜けていないかを確認しよう。" },
       { type: "end", html: "<b>時間の終わりに</b>：「チェック表」タブで確認 →「⬇ ダウンロード」→ Classroom に提出。" },
     ],
   },
   {
-    tab: "第5回", title: "第5回　閲覧会とふり返り",
+    tab: "第4回", title: "第4回　閲覧会とふり返り",
     blocks: [
       { type: "goal", html: "<b>めあて</b>：おたがいの作品を見て良いところを伝え合い、学んだことをふり返る。" },
       { type: "h", text: "閲覧会の前に（10分）" },
@@ -757,6 +851,7 @@ function renderGuide() {
   else if (currentTab === GALLERY_TAB) renderGallery();
   else renderTeacher();
   $("guide").scrollTop = 0;
+  updateSlideButton();
 }
 
 function renderLesson(lesson) {
@@ -817,7 +912,7 @@ function renderIcons() {
     <p>コードの入れたい場所をクリックしてから「ここに挿入」を押します。</p>
     <p class="note">ここにあるイラストは、この教材のためにつくったものなので、自由に使えます。<b>写真やネットの画像は使いません。</b></p>
     ${cards}
-    <p>大きさは <code>width="120"</code> の数字で変えられます。くわしくは「第3回」タブを見よう。</p>`;
+    <p>大きさは <code>width="120"</code> の数字で変えられます。くわしくは「第2回」タブを見よう。</p>`;
   guideBody.querySelectorAll("[data-icon]").forEach(btn => {
     btn.addEventListener("mousedown", (e) => e.preventDefault());
     btn.onclick = () => {
@@ -854,20 +949,36 @@ function renderChecks() {
 function renderTeacher() {
   guideBody.innerHTML = `<h2>先生用メモ</h2>
   <p class="note">このタブは、URLの最後に <code>?teacher</code> をつけて開いたときだけ表示されます（生徒用のURLには出ません）。</p>
+  <h3>授業の流れ（全4回）</h3>
+  <table class="tbl">
+    <tr><th>回</th><th>内容</th></tr>
+    <tr><td>第1回</td><td>Webページのしくみ、タグとは、タグの種類（見出し・段落・箇条書き・太字・リンク）。仮のテーマで練習</td></tr>
+    <tr><td>第2回</td><td>テーマ決め、情報モラル（画像・リンク・個人情報）、CSS、イラスト。後半は作業時間</td></tr>
+    <tr><td>第3回</td><td>JavaScript（ボタンで動きをつける）。後半は作業時間</td></tr>
+    <tr><td>第4回</td><td>仕上げ、閲覧会（みんなの作品）、ふり返りフォーム</td></tr>
+  </table>
+  <p class="note">もう1回時間がとれる場合は、第3回のあとに「作業時間」の回を入れてください（説明を増やす必要はありません）。</p>
   <h3>授業前の準備（1回だけ）</h3>
   <ol>
     <li>このファイルを gijutsu-lab にアップロードし、URLを Classroom に掲示する。</li>
     <li>Classroom に課題を<b>1つだけ</b>作る（例：「Webページ制作　提出先」）。<br>
       説明文の例：「毎時間の終わりに ⬇ ダウンロードしたファイル（例：3105.html）を提出してください。2回目以降は前のファイルを削除して、新しいファイルを提出してください。」</li>
-    <li>第5回用に「ふり返りフォーム」（Googleフォーム）を1つ作り、Classroom に掲示する。HTML・CSS・JavaScriptの役割の問題はテスト（自動採点）にしておくと、知識の評価がそのまま集計される。</li>
+    <li>最後の回（閲覧会）用に「ふり返りフォーム」（Googleフォーム）を1つ作り、Classroom に掲示する。HTML・CSS・JavaScriptの役割の問題はテスト（自動採点）にしておくと、知識の評価がそのまま集計される。</li>
+  </ol>
+  <h3>授業のはじめの説明（スライド表示）</h3>
+  <ol>
+    <li>説明欄の上にある「<b>🖥 スライド表示</b>」を押すと、その回の説明が全画面のスライドになる（第1〜4回、テーマの例、動きの例で使える）。</li>
+    <li>ページ送りは「次へ ▶」ボタン、または → ↓ スペースキー。戻るときは「◀ 前へ」または ← ↑ キー。</li>
+    <li>文字の大きさは「A−」「A＋」（または − ＋ キー）で変えられる。終了は「✕ 終了」か Esc キー（全画面も同時に終わる）。</li>
+    <li>スライドを閉じても、次に開くと、続きのページから始まる。</li>
   </ol>
   <h3>毎時間の流れ</h3>
   <ol>
     <li>はじめ：URLを開く（同じ端末なら前回の続きが自動で出る。出ないときは「📂 読み込み」）。</li>
-    <li>その回のタブの説明を見ながら作業。</li>
+    <li>その回の説明をスライド表示で確認してから、各自の作業に入る。作業中は説明欄を見ながら進める。</li>
     <li>終わり：「⬇ ダウンロード」→ Classroom に提出。</li>
   </ol>
-  <h3>閲覧会（第5回）の準備</h3>
+  <h3>閲覧会（第4回）の準備</h3>
   <ol>
     <li>Classroom の提出先の課題から「Google ドライブのフォルダ」を開き、全員のファイルを選んでダウンロードする（zipになるので展開する）。</li>
     <li>ファイル名が「3105.html」のような4桁になっているか確認する（「3105 (1).html」などは名前を直す）。</li>
@@ -885,13 +996,14 @@ function renderTeacher() {
   <table class="tbl">
     <tr><th>観点</th><th>見るところ</th></tr>
     <tr><td>知識・技能</td><td>チェック表の自動判定（HTML・CSS・JavaScriptを使えているか）</td></tr>
-    <tr><td>思考・判断・表現</td><td>新1年生に伝わる構成・見やすさの工夫（第5回ふり返り）</td></tr>
+    <tr><td>思考・判断・表現</td><td>新1年生に伝わる構成・見やすさの工夫（第4回ふり返り）</td></tr>
     <tr><td>主体的に学習に取り組む態度</td><td>毎時間の提出、チャレンジ課題、ふり返りの記述</td></tr>
   </table>
   <h3>メンテナンス（担当者が変わったとき）</h3>
   <ul>
     <li>このファイル1つで動きます。外部サービスやログインは使っていません。</li>
     <li>説明文・テーマ・チェック項目は、ファイル内の <code>LESSONS</code>・<code>THEMES</code>・<code>CHECKS</code> を書き換えるだけで変更できます（ファイル冒頭のコメントに場所の説明があります）。</li>
+    <li>スライドは説明文（<code>LESSONS</code> など）から自動で作られます。スライド用の文章を別に直す必要はなく、説明を直すとスライドも変わります。</li>
     <li>自動保存はその端末のブラウザ内だけです。端末が変わったり、閲覧履歴を消したりすると消えるので、提出ファイルが正式なバックアップです。</li>
   </ul>`;
 }
@@ -1109,6 +1221,171 @@ function openWork(i) {
 $("btnPrevWork").onclick = () => openWork(galleryIdx - 1);
 $("btnNextWork").onclick = () => openWork(galleryIdx + 1);
 
+/* ---------- スライド表示（授業で全画面に映す） ----------
+   説明（LESSONS / JS_EXAMPLES / THEMES）から自動でスライドを作ります。
+   ・小見出し（type: "h"）ごとに1枚。最初の1枚は「題名＋めあて」。
+   ・コード例が3つ以上続くときは、次の1枚（「つづき」）に分けます。
+   ・文字の大きさは、内容が画面に収まる大きさに自動で調整します。 */
+const SLIDE_SCALE_KEY = STORAGE_KEY + "_slideScale";
+let slideList = [];
+let slideIdx = 0;
+let slideTab = -1;
+let slidesOpen = false;
+let slideScale = 1;                 // 文字の大きさの倍率（A− / A＋）
+const slidePos = {};                // タブごとに、最後に見ていたページを覚える
+try {
+  const v = Number(localStorage.getItem(SLIDE_SCALE_KEY));
+  if (v >= 0.6 && v <= 2) slideScale = v;
+} catch (e) {}
+
+function slideBlockHTML(b) {
+  if (b.type === "p") return `<p>${b.html}</p>`;
+  if (b.type === "list") {
+    const tag = b.ordered ? "ol" : "ul";
+    return `<${tag}>${b.items.map(x => `<li>${x}</li>`).join("")}</${tag}>`;
+  }
+  if (b.type === "code") {
+    return `<div class="codebox"><div class="cb-bar"><span>${esc(b.label)}</span></div><pre>${esc(b.code)}</pre></div>`;
+  }
+  if (b.type === "html") return b.html;
+  return `<p class="${b.type}">${b.html}</p>`;      // goal / note / end
+}
+
+function buildLessonSlides(lesson) {
+  const slides = [];
+  let cur = { title: true, head: lesson.title, blocks: [], codes: 0 };
+  const flush = () => { if (cur.title || cur.blocks.length) slides.push(cur); };
+  for (const b of lesson.blocks) {
+    if (b.type === "h") {
+      flush();
+      cur = { head: b.text, blocks: [], codes: 0 };
+      continue;
+    }
+    if (b.type === "code") {
+      if (cur.codes >= 2) {
+        flush();
+        cur = { head: cur.head.replace(/（つづき）$/, "") + "（つづき）", blocks: [], codes: 0 };
+      }
+      cur.codes++;
+    }
+    cur.blocks.push(b);
+  }
+  flush();
+  return slides.map(s => s.title
+    ? `<div class="s-title"><h1>${s.head}</h1>${s.blocks.map(slideBlockHTML).join("")}</div>`
+    : `<h2>${s.head}</h2>${s.blocks.map(slideBlockHTML).join("")}`);
+}
+
+function buildThemeSlides() {
+  const slides = [`<div class="s-title"><h1>テーマの例</h1>
+    <p>新1年生に向けて「これを知っておくと安心！」「中学校って楽しそう！」と思えることを伝えるページをつくります。</p>
+    <p class="goal">これは<b>あくまで例</b>です。<b>ここにないテーマでもOK</b>。新1年生に伝えたいことなら、自由に決めてかまいません。</p>
+    <p class="note">ほかの人と同じテーマでもOK。<b>自分の体験や工夫</b>を入れて、自分だけのページにしよう。</p></div>`];
+  for (let i = 0; i < THEMES.length; i += 3) {
+    const part = THEMES.slice(i, i + 3);
+    slides.push(`<h2>テーマの例（${Math.floor(i / 3) + 1}）</h2><div class="s-cols">` +
+      part.map(t => `<div><h3>${esc(t.cat)}</h3><ul>${t.items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("") +
+      `</div>`);
+  }
+  return slides;
+}
+
+function hasSlides(tab) { return tab < LESSONS.length || tab === THEME_TAB || tab === JS_TAB; }
+function slidesFor(tab) {
+  if (tab < LESSONS.length) return buildLessonSlides(LESSONS[tab]);
+  if (tab === THEME_TAB) return buildThemeSlides();
+  if (tab === JS_TAB) return buildLessonSlides(JS_EXAMPLES);
+  return [];
+}
+function updateSlideButton() { $("btnSlides").style.display = hasSlides(currentTab) ? "" : "none"; }
+
+function fitSlide() {
+  const body = $("slideBody");
+  let size = Math.round(Math.min(window.innerWidth / 38, window.innerHeight / 22) * slideScale);
+  size = Math.max(size, 12);
+  body.style.fontSize = size + "px";
+  while (body.scrollHeight > body.clientHeight + 1 && size > 12) {   // 収まるまで小さくする
+    size -= 1;
+    body.style.fontSize = size + "px";
+  }
+}
+
+function showSlide(i) {
+  slideIdx = Math.max(0, Math.min(i, slideList.length - 1));
+  slidePos[slideTab] = slideIdx;
+  $("slideInner").innerHTML = slideList[slideIdx];
+  $("slCount").textContent = (slideIdx + 1) + " / " + slideList.length;
+  $("slProg").style.width = ((slideIdx + 1) / slideList.length * 100) + "%";
+  $("slPrev").disabled = slideIdx === 0;
+  $("slNext").disabled = slideIdx === slideList.length - 1;
+  $("slideBody").scrollTop = 0;
+  fitSlide();
+}
+
+function openSlides() {
+  if (!hasSlides(currentTab)) return;
+  slideTab = currentTab;
+  slideList = slidesFor(currentTab);
+  slidesOpen = true;
+  $("slName").textContent = tabNames[currentTab];
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  $("slides").classList.add("show");
+  const el = document.documentElement;
+  if (el.requestFullscreen && !document.fullscreenElement) {
+    try { el.requestFullscreen().catch(() => {}); } catch (e) {}
+  }
+  showSlide(Math.min(slidePos[currentTab] || 0, slideList.length - 1));
+  $("slides").focus();
+}
+
+function closeSlides() {
+  if (!slidesOpen) return;
+  slidesOpen = false;
+  $("slides").classList.remove("show");
+  if (document.fullscreenElement && document.exitFullscreen) {
+    try { document.exitFullscreen(); } catch (e) {}
+  }
+}
+
+function changeSlideScale(d) {
+  slideScale = Math.max(0.6, Math.min(2, Math.round((slideScale + d) * 10) / 10));
+  try { localStorage.setItem(SLIDE_SCALE_KEY, String(slideScale)); } catch (e) {}
+  fitSlide();
+}
+
+$("btnSlides").onclick = openSlides;
+$("slPrev").onclick = () => showSlide(slideIdx - 1);
+$("slNext").onclick = () => showSlide(slideIdx + 1);
+$("slSmaller").onclick = () => changeSlideScale(-0.1);
+$("slLarger").onclick = () => changeSlideScale(0.1);
+$("slClose").onclick = closeSlides;
+// ボタンを押してもフォーカスが移らないようにする（スペースキーで二重に動くのを防ぐ）
+["slPrev", "slNext", "slSmaller", "slLarger", "slClose"].forEach(id =>
+  $(id).addEventListener("mousedown", (e) => e.preventDefault()));
+
+document.addEventListener("keydown", (e) => {
+  if (!slidesOpen) return;
+  const k = e.key;
+  if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown" || k === " ") { e.preventDefault(); showSlide(slideIdx + 1); }
+  else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp" || k === "Backspace") { e.preventDefault(); showSlide(slideIdx - 1); }
+  else if (k === "Home") { e.preventDefault(); showSlide(0); }
+  else if (k === "End") { e.preventDefault(); showSlide(slideList.length - 1); }
+  else if (k === "Escape") { closeSlides(); }
+  else if (k === "+" || k === "=") { changeSlideScale(0.1); }
+  else if (k === "-") { changeSlideScale(-0.1); }
+});
+// 全画面が終わったら（Escキーなど）、スライド表示も終わる
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && slidesOpen) closeSlides(); });
+window.addEventListener("resize", () => { if (slidesOpen) fitSlide(); });
+// タブレットでは、左右にスワイプしてページを送る
+let slideTouchX = null;
+$("slides").addEventListener("touchstart", (e) => { slideTouchX = e.changedTouches[0].clientX; }, { passive: true });
+$("slides").addEventListener("touchend", (e) => {
+  if (slideTouchX === null) return;
+  const dx = e.changedTouches[0].clientX - slideTouchX;
+  slideTouchX = null;
+  if (Math.abs(dx) > 60) showSlide(slideIdx + (dx < 0 ? 1 : -1));
+}, { passive: true });
 
 /* ---------- 戻る・進む（変更の履歴） ----------
    入力が0.5秒止まるごと、またはコードの挿入・読み込み・やり直しのたびに記録します。 */
