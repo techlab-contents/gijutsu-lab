@@ -20,7 +20,7 @@
   ・みんなの作品（閲覧会）… const GALLERY（作品フォルダ名・学年・最大の組と番号）
   ・最初に入っているコード … const STARTER
   ・チェック表の項目 ……… const CHECKS
-  ・イラスト ………………… const ICONS（SVGで追加できます）
+  ・イラスト ………………… const ICONS（SVGで追加できます）。画像ファイルは img フォルダ（ICONS から作る）
   ・リンクの例に使うURL …… const LINK_SAMPLE
   ■ スライド表示（授業で全画面に映す機能）
   ・説明欄の「🖥 スライド表示」ボタンで、各回の説明・テーマの例・動きの例を
@@ -135,7 +135,9 @@
     font-size: 13px; font-weight: bold; color: #3d4752; padding: 6px 10px; background: #f7f9fc;
     border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; min-height: 36px;
   }
-  .sec-title .right { margin-left: auto; display: flex; gap: 6px; }
+  .sec-title .right { margin-left: auto; display: flex; gap: 6px; flex-shrink: 0; }
+  .sec-title { white-space: nowrap; overflow: hidden; }
+  .mini { white-space: nowrap; }
   .mini {
     border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 3px 9px; font-size: 12px; color: var(--text);
     font-weight: normal; transition: background .15s, border-color .15s;
@@ -235,6 +237,7 @@
   .icon-card { border: 1px solid var(--line); border-radius: 8px; padding: 6px; text-align: center; font-size: 13px; background: #fafbfc; }
   .icon-card img { width: 56px; height: 56px; display: block; margin: 2px auto 4px; }
   .icon-card button { margin-top: 4px; }
+  .icon-card .icon-file { font-family: Consolas, monospace; font-size: 11px; color: var(--sub); }
 
   /* みんなの作品 */
   .gallery-ctrl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
@@ -344,7 +347,7 @@
   <div class="splitter" id="split1" title="左右にドラッグすると幅を変えられます（ダブルクリックでもとに戻す）"></div>
 
   <section id="editorSec">
-    <div class="sec-title">✏️ コード（ここを書き換えます）
+    <div class="sec-title">✏️ コード
       <span class="right">
         <button class="mini" id="btnUndo" title="1つ前の状態に戻します（Ctrl + Z）">↶ 戻る</button>
         <button class="mini" id="btnRedo" title="戻したものを元に進めます（Ctrl + Y）">↷ 進む</button>
@@ -374,7 +377,7 @@
   <div class="splitter" id="split2" title="左右にドラッグすると幅を変えられます（ダブルクリックでもとに戻す）"></div>
 
   <section id="previewSec">
-    <div class="sec-title">👀 プレビュー（できあがりの見た目）
+    <div class="sec-title">👀 プレビュー
       <span class="right"><button class="mini" id="btnFull">大きく表示</button></span>
     </div>
     <iframe id="preview" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" title="プレビュー"></iframe>
@@ -481,7 +484,8 @@ const CHECKS = [
   { label: "ボタンを押すと何かが変わる（JavaScript）", hint: "<button> と <script>", lesson: 3,
     test: (d) => !!d.querySelector("button") && [...d.querySelectorAll("script")].some(s => s.textContent.trim().length > 10) },
   { label: "画像は「イラスト」タブのものだけを使った（ルール）", hint: "写真やネットの画像を使わない", lesson: 2,
-    test: (d) => [...d.querySelectorAll("img")].every(i => (i.getAttribute("src") || "").startsWith("data:image/svg+xml")) },
+    test: (d) => [...d.querySelectorAll("img")].every(i => { const src = i.getAttribute("src") || "";
+      return /^img\/[a-z-]+\.svg$/.test(src) || src.startsWith("data:image/svg+xml"); }) },
   { label: "名前・写真など個人がわかる情報を書いていない", hint: "自分で確認", lesson: 2, auto: false },
   { label: "新1年生が読んで分かる言葉で書いた", hint: "自分で確認", lesson: 4, auto: false },
 ];
@@ -493,41 +497,41 @@ const LINK_SAMPLE = { url: "https://www.mext.go.jp/", label: "文部科学省の
    追加するときは { name: "名前", cat: "分類", svg: "<中身>" } を足します（100×100の範囲で描く）。 */
 const ICON_CATS = ["学校生活", "教科", "行事・季節", "マーク"];
 const ICONS = [
-  { name: "学校", cat: "学校生活", svg: "<rect x='12' y='42' width='76' height='48' fill='#f6dfb0'/><polygon points='6,44 50,14 94,44' fill='#d9534f'/><circle cx='50' cy='32' r='7' fill='#fff' stroke='#555' stroke-width='2'/><path d='M50 28v4h3' stroke='#555' stroke-width='2' fill='none'/><rect x='20' y='52' width='14' height='12' fill='#8ecae6'/><rect x='66' y='52' width='14' height='12' fill='#8ecae6'/><rect x='42' y='64' width='16' height='26' fill='#8d6e63'/><rect x='6' y='88' width='88' height='4' fill='#6aa84f'/>" },
-  { name: "本", cat: "教科", svg: "<path d='M50 28C40 20 22 20 10 24v54c12-4 30-4 40 4z' fill='#4f8fd6'/><path d='M50 28c10-8 28-8 40-4v54c-12-4-30-4-40 4z' fill='#6fa8e6'/><path d='M50 28v54' stroke='#2b5a9c' stroke-width='2'/><path d='M18 36h22M18 46h22M18 56h22M60 36h22M60 46h22M60 56h22' stroke='#fff' stroke-width='3' stroke-linecap='round'/>" },
-  { name: "えんぴつ", cat: "学校生活", svg: "<g transform='rotate(45 50 50)'><rect x='40' y='8' width='20' height='62' fill='#f5c542'/><rect x='40' y='8' width='20' height='10' fill='#e57373'/><rect x='40' y='18' width='20' height='5' fill='#bbb'/><polygon points='40,70 60,70 50,90' fill='#f1d3a5'/><polygon points='46,82 54,82 50,90' fill='#444'/></g>" },
-  { name: "音符", cat: "教科", svg: "<path d='M38 70V22l40-8v48' stroke='#7e57c2' stroke-width='6' fill='none' stroke-linejoin='round'/><path d='M38 30l40-8' stroke='#7e57c2' stroke-width='9'/><ellipse cx='30' cy='72' rx='11' ry='8' fill='#7e57c2'/><ellipse cx='70' cy='64' rx='11' ry='8' fill='#7e57c2'/>" },
-  { name: "ボール", cat: "行事・季節", svg: "<circle cx='50' cy='50' r='38' fill='#fff' stroke='#333' stroke-width='4'/><polygon points='50,36 63,45 58,60 42,60 37,45' fill='#333'/><path d='M50 36V13M63 45l21-7M58 60l13 19M42 60L29 79M37 45l-21-7' stroke='#333' stroke-width='3'/>" },
-  { name: "トロフィー", cat: "行事・季節", svg: "<path d='M30 14h40v22a20 20 0 0 1-40 0z' fill='#f2b632'/><path d='M30 20H16c0 14 8 20 16 20M70 20h14c0 14-8 20-16 20' stroke='#f2b632' stroke-width='5' fill='none'/><rect x='45' y='55' width='10' height='14' fill='#d99a1e'/><rect x='32' y='69' width='36' height='10' rx='2' fill='#8d6e63'/><rect x='26' y='79' width='48' height='8' rx='2' fill='#6d4c41'/><path d='M50 22l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z' fill='#fff'/>" },
-  { name: "給食", cat: "学校生活", svg: "<path d='M60 22L84 46M68 16L90 40' stroke='#8d6e63' stroke-width='4' stroke-linecap='round'/><path d='M22 48c4-14 52-14 56 0' fill='#fff' stroke='#ddd' stroke-width='2'/><path d='M14 50h72a36 32 0 0 1-72 0z' fill='#e0734f'/><rect x='12' y='46' width='76' height='7' rx='3' fill='#c75b3a'/>" },
-  { name: "さくら", cat: "行事・季節", svg: "<g fill='#f8a5c2'><circle cx='50' cy='28' r='14'/><circle cx='71' cy='43' r='14'/><circle cx='63' cy='68' r='14'/><circle cx='37' cy='68' r='14'/><circle cx='29' cy='43' r='14'/></g><circle cx='50' cy='50' r='9' fill='#f06292'/><circle cx='50' cy='50' r='4' fill='#fff59d'/>" },
-  { name: "カレンダー", cat: "学校生活", svg: "<rect x='14' y='20' width='72' height='66' rx='6' fill='#fff' stroke='#555' stroke-width='3'/><rect x='14' y='20' width='72' height='18' rx='6' fill='#e53935'/><path d='M32 14v14M68 14v14' stroke='#555' stroke-width='5' stroke-linecap='round'/><g fill='#90a4ae'><rect x='24' y='46' width='10' height='9'/><rect x='45' y='46' width='10' height='9'/><rect x='66' y='46' width='10' height='9'/><rect x='24' y='64' width='10' height='9'/><rect x='45' y='64' width='10' height='9'/></g><rect x='66' y='64' width='10' height='9' fill='#e53935'/>" },
-  { name: "時計", cat: "学校生活", svg: "<circle cx='50' cy='50' r='38' fill='#fff' stroke='#26a69a' stroke-width='7'/><path d='M50 50V26M50 50l16 10' stroke='#333' stroke-width='5' stroke-linecap='round'/><circle cx='50' cy='50' r='4' fill='#333'/>" },
-  { name: "星", cat: "マーク", svg: "<polygon points='50,8 61,38 93,38 67,57 77,88 50,69 23,88 33,57 7,38 39,38' fill='#ffca28' stroke='#f9a825' stroke-width='3' stroke-linejoin='round'/>" },
-  { name: "ハート", cat: "マーク", svg: "<path d='M50 86C20 64 8 48 8 32A20 20 0 0 1 50 24a20 20 0 0 1 42 8c0 16-12 32-42 54z' fill='#ef5350'/>" },
-  { name: "電球", cat: "マーク", svg: "<circle cx='50' cy='40' r='26' fill='#fff176' stroke='#f9a825' stroke-width='3'/><rect x='38' y='62' width='24' height='14' fill='#bdbdbd'/><path d='M38 68h24M38 74h24' stroke='#9e9e9e' stroke-width='2'/><path d='M44 81h12' stroke='#757575' stroke-width='5' stroke-linecap='round'/><path d='M44 46l6-9 6 9' stroke='#f9a825' stroke-width='3' fill='none'/>" },
-  { name: "バス", cat: "行事・季節", svg: "<rect x='12' y='24' width='76' height='50' rx='8' fill='#42a5f5'/><rect x='18' y='32' width='18' height='16' fill='#e3f2fd'/><rect x='41' y='32' width='18' height='16' fill='#e3f2fd'/><rect x='64' y='32' width='18' height='16' fill='#e3f2fd'/><rect x='12' y='56' width='76' height='5' fill='#1e88e5'/><circle cx='30' cy='76' r='8' fill='#333'/><circle cx='70' cy='76' r='8' fill='#333'/>" },
-  { name: "ふきだし", cat: "マーク", svg: "<path d='M14 20h72a6 6 0 0 1 6 6v36a6 6 0 0 1-6 6H44L28 84V68H14a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6z' fill='#fff' stroke='#5c6bc0' stroke-width='4' stroke-linejoin='round'/><circle cx='34' cy='44' r='4' fill='#5c6bc0'/><circle cx='50' cy='44' r='4' fill='#5c6bc0'/><circle cx='66' cy='44' r='4' fill='#5c6bc0'/>" },
-  { name: "フラスコ", cat: "教科", svg: "<path d='M40 12h20M44 12v26L22 80a6 6 0 0 0 5 8h46a6 6 0 0 0 5-8L56 38V12' fill='#e3f2fd' stroke='#455a64' stroke-width='4' stroke-linejoin='round'/><path d='M31 64h38l8 16a4 4 0 0 1-4 5H27a4 4 0 0 1-4-5z' fill='#66bb6a'/><circle cx='45' cy='74' r='3' fill='#fff'/><circle cx='57' cy='70' r='2' fill='#fff'/>" },
-  { name: "計算", cat: "教科", svg: "<rect x='10' y='10' width='38' height='38' rx='8' fill='#ef5350'/><rect x='52' y='10' width='38' height='38' rx='8' fill='#42a5f5'/><rect x='10' y='52' width='38' height='38' rx='8' fill='#66bb6a'/><rect x='52' y='52' width='38' height='38' rx='8' fill='#ffa726'/><path d='M29 20v18M20 29h18M62 29h18M22 64l14 14M36 64L22 78M62 71h18' stroke='#fff' stroke-width='5' stroke-linecap='round'/><circle cx='71' cy='62' r='3' fill='#fff'/><circle cx='71' cy='80' r='3' fill='#fff'/>" },
-  { name: "地球", cat: "教科", svg: "<circle cx='50' cy='50' r='38' fill='#4fc3f7'/><path d='M28 24c8 4 6 12 14 14s4 12-4 14-12 8-10 16M62 16c-2 8 6 10 12 8s10 8 6 14-12 2-14 10 6 14 0 20' fill='none' stroke='#66bb6a' stroke-width='9' stroke-linecap='round'/>" },
-  { name: "英語", cat: "教科", svg: "<rect x='8' y='22' width='84' height='56' rx='10' fill='#26a69a'/><text x='50' y='61' font-size='28' font-family='Arial,sans-serif' font-weight='bold' fill='#fff' text-anchor='middle'>ABC</text>" },
-  { name: "パレット", cat: "教科", svg: "<path d='M50 12C26 12 10 30 10 50s16 38 36 38c8 0 10-6 6-12s0-12 8-12h12c12 0 18-8 18-18C90 26 72 12 50 12z' fill='#f3d9b1' stroke='#a1887f' stroke-width='3'/><circle cx='32' cy='38' r='7' fill='#e53935'/><circle cx='50' cy='28' r='7' fill='#fdd835'/><circle cx='68' cy='36' r='7' fill='#43a047'/><circle cx='28' cy='58' r='7' fill='#1e88e5'/>" },
-  { name: "金づち", cat: "教科", svg: "<g transform='rotate(-35 50 50)'><rect x='46' y='34' width='8' height='56' rx='3' fill='#a1887f'/><rect x='26' y='16' width='48' height='20' rx='4' fill='#607d8b'/></g>" },
-  { name: "パソコン", cat: "教科", svg: "<rect x='18' y='18' width='64' height='44' rx='4' fill='#455a64'/><rect x='23' y='23' width='54' height='34' fill='#81d4fa'/><path d='M8 70h84l-6 10H14z' fill='#90a4ae'/>" },
-  { name: "ノート", cat: "学校生活", svg: "<rect x='20' y='10' width='60' height='80' rx='4' fill='#fff' stroke='#5c6bc0' stroke-width='4'/><rect x='20' y='10' width='12' height='80' fill='#5c6bc0'/><path d='M40 30h30M40 44h30M40 58h30M40 72h20' stroke='#9fa8da' stroke-width='3' stroke-linecap='round'/>" },
-  { name: "黒板", cat: "学校生活", svg: "<path d='M30 74v14M70 74v14' stroke='#8d6e63' stroke-width='5'/><rect x='8' y='16' width='84' height='58' rx='4' fill='#2e7d32' stroke='#8d6e63' stroke-width='5'/><path d='M20 34h30M20 46h44M20 58h22' stroke='#fff' stroke-width='3' stroke-linecap='round'/>" },
-  { name: "電車", cat: "学校生活", svg: "<path d='M34 76l-8 14M66 76l8 14M28 86h44' stroke='#555' stroke-width='4' stroke-linecap='round'/><rect x='22' y='12' width='56' height='64' rx='12' fill='#66bb6a'/><rect x='30' y='22' width='40' height='22' rx='4' fill='#e8f5e9'/><circle cx='36' cy='60' r='5' fill='#fff59d'/><circle cx='64' cy='60' r='5' fill='#fff59d'/>" },
-  { name: "旗", cat: "行事・季節", svg: "<path d='M24 10v82' stroke='#795548' stroke-width='5' stroke-linecap='round'/><path d='M26 14h56l-12 16 12 16H26z' fill='#e53935'/><circle cx='24' cy='10' r='5' fill='#fdd835'/>" },
-  { name: "メダル", cat: "行事・季節", svg: "<path d='M30 8h16l8 30H38zM70 8H54l-8 30h16z' fill='#1e88e5'/><circle cx='50' cy='62' r='26' fill='#ffca28' stroke='#f9a825' stroke-width='4'/><text x='50' y='72' font-size='28' font-family='Arial,sans-serif' font-weight='bold' fill='#f57f17' text-anchor='middle'>1</text>" },
-  { name: "卒業証書", cat: "行事・季節", svg: "<g transform='rotate(-30 50 50)'><rect x='12' y='40' width='76' height='20' rx='10' fill='#3949ab'/><ellipse cx='86' cy='50' rx='4' ry='10' fill='#fff8e1'/><rect x='45' y='38' width='10' height='24' fill='#e53935'/></g><path d='M52 58l-8 22M56 58l10 20' stroke='#e53935' stroke-width='4' stroke-linecap='round'/>" },
-  { name: "太陽", cat: "行事・季節", svg: "<g stroke='#ffb300' stroke-width='6' stroke-linecap='round'><path d='M50 8v12M50 80v12M8 50h12M80 50h12M20 20l9 9M71 71l9 9M20 80l9-9M71 29l9-9'/></g><circle cx='50' cy='50' r='20' fill='#ffb300'/>" },
-  { name: "雪", cat: "行事・季節", svg: "<g stroke='#4fc3f7' stroke-width='5' stroke-linecap='round' fill='none'><path d='M50 10v80M15 30l70 40M15 70l70-40M42 18l8 8 8-8M42 82l8-8 8 8'/></g>" },
-  { name: "落ち葉", cat: "行事・季節", svg: "<path d='M20 80C10 40 40 12 86 14 88 60 60 90 20 80z' fill='#ef6c00'/><path d='M20 80L70 30' stroke='#bf360c' stroke-width='3'/><path d='M12 90l10-10' stroke='#6d4c41' stroke-width='4' stroke-linecap='round'/>" },
-  { name: "虫めがね", cat: "マーク", svg: "<circle cx='42' cy='42' r='24' fill='#e1f5fe' stroke='#455a64' stroke-width='7'/><path d='M60 60l24 24' stroke='#8d6e63' stroke-width='11' stroke-linecap='round'/>" },
-  { name: "チェック", cat: "マーク", svg: "<circle cx='50' cy='50' r='40' fill='#43a047'/><path d='M30 52l14 14 26-30' stroke='#fff' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/>" },
-  { name: "注意", cat: "マーク", svg: "<polygon points='50,10 92,86 8,86' fill='#ffca28' stroke='#f9a825' stroke-width='4' stroke-linejoin='round'/><rect x='46' y='34' width='8' height='30' rx='4' fill='#5d4037'/><circle cx='50' cy='74' r='5' fill='#5d4037'/>" },
-  { name: "王冠", cat: "マーク", svg: "<path d='M14 74L10 30l22 18 18-28 18 28 22-18-4 44z' fill='#ffca28' stroke='#f9a825' stroke-width='3' stroke-linejoin='round'/><rect x='14' y='74' width='72' height='10' rx='3' fill='#f9a825'/><circle cx='50' cy='58' r='6' fill='#e53935'/>" },
+  { name: "学校", file: "school", cat: "学校生活", svg: "<rect x='12' y='42' width='76' height='48' fill='#f6dfb0'/><polygon points='6,44 50,14 94,44' fill='#d9534f'/><circle cx='50' cy='32' r='7' fill='#fff' stroke='#555' stroke-width='2'/><path d='M50 28v4h3' stroke='#555' stroke-width='2' fill='none'/><rect x='20' y='52' width='14' height='12' fill='#8ecae6'/><rect x='66' y='52' width='14' height='12' fill='#8ecae6'/><rect x='42' y='64' width='16' height='26' fill='#8d6e63'/><rect x='6' y='88' width='88' height='4' fill='#6aa84f'/>" },
+  { name: "本", file: "book", cat: "教科", svg: "<path d='M50 28C40 20 22 20 10 24v54c12-4 30-4 40 4z' fill='#4f8fd6'/><path d='M50 28c10-8 28-8 40-4v54c-12-4-30-4-40 4z' fill='#6fa8e6'/><path d='M50 28v54' stroke='#2b5a9c' stroke-width='2'/><path d='M18 36h22M18 46h22M18 56h22M60 36h22M60 46h22M60 56h22' stroke='#fff' stroke-width='3' stroke-linecap='round'/>" },
+  { name: "えんぴつ", file: "pencil", cat: "学校生活", svg: "<g transform='rotate(45 50 50)'><rect x='40' y='8' width='20' height='62' fill='#f5c542'/><rect x='40' y='8' width='20' height='10' fill='#e57373'/><rect x='40' y='18' width='20' height='5' fill='#bbb'/><polygon points='40,70 60,70 50,90' fill='#f1d3a5'/><polygon points='46,82 54,82 50,90' fill='#444'/></g>" },
+  { name: "音符", file: "music", cat: "教科", svg: "<path d='M38 70V22l40-8v48' stroke='#7e57c2' stroke-width='6' fill='none' stroke-linejoin='round'/><path d='M38 30l40-8' stroke='#7e57c2' stroke-width='9'/><ellipse cx='30' cy='72' rx='11' ry='8' fill='#7e57c2'/><ellipse cx='70' cy='64' rx='11' ry='8' fill='#7e57c2'/>" },
+  { name: "ボール", file: "ball", cat: "行事・季節", svg: "<circle cx='50' cy='50' r='38' fill='#fff' stroke='#333' stroke-width='4'/><polygon points='50,36 63,45 58,60 42,60 37,45' fill='#333'/><path d='M50 36V13M63 45l21-7M58 60l13 19M42 60L29 79M37 45l-21-7' stroke='#333' stroke-width='3'/>" },
+  { name: "トロフィー", file: "trophy", cat: "行事・季節", svg: "<path d='M30 14h40v22a20 20 0 0 1-40 0z' fill='#f2b632'/><path d='M30 20H16c0 14 8 20 16 20M70 20h14c0 14-8 20-16 20' stroke='#f2b632' stroke-width='5' fill='none'/><rect x='45' y='55' width='10' height='14' fill='#d99a1e'/><rect x='32' y='69' width='36' height='10' rx='2' fill='#8d6e63'/><rect x='26' y='79' width='48' height='8' rx='2' fill='#6d4c41'/><path d='M50 22l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z' fill='#fff'/>" },
+  { name: "給食", file: "lunch", cat: "学校生活", svg: "<path d='M60 22L84 46M68 16L90 40' stroke='#8d6e63' stroke-width='4' stroke-linecap='round'/><path d='M22 48c4-14 52-14 56 0' fill='#fff' stroke='#ddd' stroke-width='2'/><path d='M14 50h72a36 32 0 0 1-72 0z' fill='#e0734f'/><rect x='12' y='46' width='76' height='7' rx='3' fill='#c75b3a'/>" },
+  { name: "さくら", file: "sakura", cat: "行事・季節", svg: "<g fill='#f8a5c2'><circle cx='50' cy='28' r='14'/><circle cx='71' cy='43' r='14'/><circle cx='63' cy='68' r='14'/><circle cx='37' cy='68' r='14'/><circle cx='29' cy='43' r='14'/></g><circle cx='50' cy='50' r='9' fill='#f06292'/><circle cx='50' cy='50' r='4' fill='#fff59d'/>" },
+  { name: "カレンダー", file: "calendar", cat: "学校生活", svg: "<rect x='14' y='20' width='72' height='66' rx='6' fill='#fff' stroke='#555' stroke-width='3'/><rect x='14' y='20' width='72' height='18' rx='6' fill='#e53935'/><path d='M32 14v14M68 14v14' stroke='#555' stroke-width='5' stroke-linecap='round'/><g fill='#90a4ae'><rect x='24' y='46' width='10' height='9'/><rect x='45' y='46' width='10' height='9'/><rect x='66' y='46' width='10' height='9'/><rect x='24' y='64' width='10' height='9'/><rect x='45' y='64' width='10' height='9'/></g><rect x='66' y='64' width='10' height='9' fill='#e53935'/>" },
+  { name: "時計", file: "clock", cat: "学校生活", svg: "<circle cx='50' cy='50' r='38' fill='#fff' stroke='#26a69a' stroke-width='7'/><path d='M50 50V26M50 50l16 10' stroke='#333' stroke-width='5' stroke-linecap='round'/><circle cx='50' cy='50' r='4' fill='#333'/>" },
+  { name: "星", file: "star", cat: "マーク", svg: "<polygon points='50,8 61,38 93,38 67,57 77,88 50,69 23,88 33,57 7,38 39,38' fill='#ffca28' stroke='#f9a825' stroke-width='3' stroke-linejoin='round'/>" },
+  { name: "ハート", file: "heart", cat: "マーク", svg: "<path d='M50 86C20 64 8 48 8 32A20 20 0 0 1 50 24a20 20 0 0 1 42 8c0 16-12 32-42 54z' fill='#ef5350'/>" },
+  { name: "電球", file: "idea", cat: "マーク", svg: "<circle cx='50' cy='40' r='26' fill='#fff176' stroke='#f9a825' stroke-width='3'/><rect x='38' y='62' width='24' height='14' fill='#bdbdbd'/><path d='M38 68h24M38 74h24' stroke='#9e9e9e' stroke-width='2'/><path d='M44 81h12' stroke='#757575' stroke-width='5' stroke-linecap='round'/><path d='M44 46l6-9 6 9' stroke='#f9a825' stroke-width='3' fill='none'/>" },
+  { name: "バス", file: "bus", cat: "行事・季節", svg: "<rect x='12' y='24' width='76' height='50' rx='8' fill='#42a5f5'/><rect x='18' y='32' width='18' height='16' fill='#e3f2fd'/><rect x='41' y='32' width='18' height='16' fill='#e3f2fd'/><rect x='64' y='32' width='18' height='16' fill='#e3f2fd'/><rect x='12' y='56' width='76' height='5' fill='#1e88e5'/><circle cx='30' cy='76' r='8' fill='#333'/><circle cx='70' cy='76' r='8' fill='#333'/>" },
+  { name: "ふきだし", file: "talk", cat: "マーク", svg: "<path d='M14 20h72a6 6 0 0 1 6 6v36a6 6 0 0 1-6 6H44L28 84V68H14a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6z' fill='#fff' stroke='#5c6bc0' stroke-width='4' stroke-linejoin='round'/><circle cx='34' cy='44' r='4' fill='#5c6bc0'/><circle cx='50' cy='44' r='4' fill='#5c6bc0'/><circle cx='66' cy='44' r='4' fill='#5c6bc0'/>" },
+  { name: "フラスコ", file: "flask", cat: "教科", svg: "<path d='M40 12h20M44 12v26L22 80a6 6 0 0 0 5 8h46a6 6 0 0 0 5-8L56 38V12' fill='#e3f2fd' stroke='#455a64' stroke-width='4' stroke-linejoin='round'/><path d='M31 64h38l8 16a4 4 0 0 1-4 5H27a4 4 0 0 1-4-5z' fill='#66bb6a'/><circle cx='45' cy='74' r='3' fill='#fff'/><circle cx='57' cy='70' r='2' fill='#fff'/>" },
+  { name: "計算", file: "math", cat: "教科", svg: "<rect x='10' y='10' width='38' height='38' rx='8' fill='#ef5350'/><rect x='52' y='10' width='38' height='38' rx='8' fill='#42a5f5'/><rect x='10' y='52' width='38' height='38' rx='8' fill='#66bb6a'/><rect x='52' y='52' width='38' height='38' rx='8' fill='#ffa726'/><path d='M29 20v18M20 29h18M62 29h18M22 64l14 14M36 64L22 78M62 71h18' stroke='#fff' stroke-width='5' stroke-linecap='round'/><circle cx='71' cy='62' r='3' fill='#fff'/><circle cx='71' cy='80' r='3' fill='#fff'/>" },
+  { name: "地球", file: "earth", cat: "教科", svg: "<circle cx='50' cy='50' r='38' fill='#4fc3f7'/><path d='M28 24c8 4 6 12 14 14s4 12-4 14-12 8-10 16M62 16c-2 8 6 10 12 8s10 8 6 14-12 2-14 10 6 14 0 20' fill='none' stroke='#66bb6a' stroke-width='9' stroke-linecap='round'/>" },
+  { name: "英語", file: "english", cat: "教科", svg: "<rect x='8' y='22' width='84' height='56' rx='10' fill='#26a69a'/><text x='50' y='61' font-size='28' font-family='Arial,sans-serif' font-weight='bold' fill='#fff' text-anchor='middle'>ABC</text>" },
+  { name: "パレット", file: "palette", cat: "教科", svg: "<path d='M50 12C26 12 10 30 10 50s16 38 36 38c8 0 10-6 6-12s0-12 8-12h12c12 0 18-8 18-18C90 26 72 12 50 12z' fill='#f3d9b1' stroke='#a1887f' stroke-width='3'/><circle cx='32' cy='38' r='7' fill='#e53935'/><circle cx='50' cy='28' r='7' fill='#fdd835'/><circle cx='68' cy='36' r='7' fill='#43a047'/><circle cx='28' cy='58' r='7' fill='#1e88e5'/>" },
+  { name: "金づち", file: "hammer", cat: "教科", svg: "<g transform='rotate(-35 50 50)'><rect x='46' y='34' width='8' height='56' rx='3' fill='#a1887f'/><rect x='26' y='16' width='48' height='20' rx='4' fill='#607d8b'/></g>" },
+  { name: "パソコン", file: "pc", cat: "教科", svg: "<rect x='18' y='18' width='64' height='44' rx='4' fill='#455a64'/><rect x='23' y='23' width='54' height='34' fill='#81d4fa'/><path d='M8 70h84l-6 10H14z' fill='#90a4ae'/>" },
+  { name: "ノート", file: "notebook", cat: "学校生活", svg: "<rect x='20' y='10' width='60' height='80' rx='4' fill='#fff' stroke='#5c6bc0' stroke-width='4'/><rect x='20' y='10' width='12' height='80' fill='#5c6bc0'/><path d='M40 30h30M40 44h30M40 58h30M40 72h20' stroke='#9fa8da' stroke-width='3' stroke-linecap='round'/>" },
+  { name: "黒板", file: "blackboard", cat: "学校生活", svg: "<path d='M30 74v14M70 74v14' stroke='#8d6e63' stroke-width='5'/><rect x='8' y='16' width='84' height='58' rx='4' fill='#2e7d32' stroke='#8d6e63' stroke-width='5'/><path d='M20 34h30M20 46h44M20 58h22' stroke='#fff' stroke-width='3' stroke-linecap='round'/>" },
+  { name: "電車", file: "train", cat: "学校生活", svg: "<path d='M34 76l-8 14M66 76l8 14M28 86h44' stroke='#555' stroke-width='4' stroke-linecap='round'/><rect x='22' y='12' width='56' height='64' rx='12' fill='#66bb6a'/><rect x='30' y='22' width='40' height='22' rx='4' fill='#e8f5e9'/><circle cx='36' cy='60' r='5' fill='#fff59d'/><circle cx='64' cy='60' r='5' fill='#fff59d'/>" },
+  { name: "旗", file: "flag", cat: "行事・季節", svg: "<path d='M24 10v82' stroke='#795548' stroke-width='5' stroke-linecap='round'/><path d='M26 14h56l-12 16 12 16H26z' fill='#e53935'/><circle cx='24' cy='10' r='5' fill='#fdd835'/>" },
+  { name: "メダル", file: "medal", cat: "行事・季節", svg: "<path d='M30 8h16l8 30H38zM70 8H54l-8 30h16z' fill='#1e88e5'/><circle cx='50' cy='62' r='26' fill='#ffca28' stroke='#f9a825' stroke-width='4'/><text x='50' y='72' font-size='28' font-family='Arial,sans-serif' font-weight='bold' fill='#f57f17' text-anchor='middle'>1</text>" },
+  { name: "卒業証書", file: "diploma", cat: "行事・季節", svg: "<g transform='rotate(-30 50 50)'><rect x='12' y='40' width='76' height='20' rx='10' fill='#3949ab'/><ellipse cx='86' cy='50' rx='4' ry='10' fill='#fff8e1'/><rect x='45' y='38' width='10' height='24' fill='#e53935'/></g><path d='M52 58l-8 22M56 58l10 20' stroke='#e53935' stroke-width='4' stroke-linecap='round'/>" },
+  { name: "太陽", file: "sun", cat: "行事・季節", svg: "<g stroke='#ffb300' stroke-width='6' stroke-linecap='round'><path d='M50 8v12M50 80v12M8 50h12M80 50h12M20 20l9 9M71 71l9 9M20 80l9-9M71 29l9-9'/></g><circle cx='50' cy='50' r='20' fill='#ffb300'/>" },
+  { name: "雪", file: "snow", cat: "行事・季節", svg: "<g stroke='#4fc3f7' stroke-width='5' stroke-linecap='round' fill='none'><path d='M50 10v80M15 30l70 40M15 70l70-40M42 18l8 8 8-8M42 82l8-8 8 8'/></g>" },
+  { name: "落ち葉", file: "leaf", cat: "行事・季節", svg: "<path d='M20 80C10 40 40 12 86 14 88 60 60 90 20 80z' fill='#ef6c00'/><path d='M20 80L70 30' stroke='#bf360c' stroke-width='3'/><path d='M12 90l10-10' stroke='#6d4c41' stroke-width='4' stroke-linecap='round'/>" },
+  { name: "虫めがね", file: "search", cat: "マーク", svg: "<circle cx='42' cy='42' r='24' fill='#e1f5fe' stroke='#455a64' stroke-width='7'/><path d='M60 60l24 24' stroke='#8d6e63' stroke-width='11' stroke-linecap='round'/>" },
+  { name: "チェック", file: "check", cat: "マーク", svg: "<circle cx='50' cy='50' r='40' fill='#43a047'/><path d='M30 52l14 14 26-30' stroke='#fff' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/>" },
+  { name: "注意", file: "caution", cat: "マーク", svg: "<polygon points='50,10 92,86 8,86' fill='#ffca28' stroke='#f9a825' stroke-width='4' stroke-linejoin='round'/><rect x='46' y='34' width='8' height='30' rx='4' fill='#5d4037'/><circle cx='50' cy='74' r='5' fill='#5d4037'/>" },
+  { name: "王冠", file: "crown", cat: "マーク", svg: "<path d='M14 74L10 30l22 18 18-28 18 28 22-18-4 44z' fill='#ffca28' stroke='#f9a825' stroke-width='3' stroke-linejoin='round'/><rect x='14' y='74' width='72' height='10' rx='3' fill='#f9a825'/><circle cx='50' cy='58' r='6' fill='#e53935'/>" },
 ];
 
 /* 動きの例（JavaScript）。「動きの例」タブに表示され、「ここに挿入」で入れられます。
@@ -758,9 +762,9 @@ const LESSONS = [
       { type: "note", html: "<b>見やすさのコツ</b>：使う色は3色くらいまで。背景がうすい色なら文字はこい色に。" },
       { type: "h", text: "イラストを入れる" },
       { type: "p", html: "入れたい場所をクリックしてから、<b>「イラスト」タブ</b>で「ここに挿入」を押します。次のようなタグが入ります。" },
-      { type: "code", label: "画像のタグ（しくみ）", code: "<img src=\"（画像のデータ）\" alt=\"学校\" width=\"120\">", noInsert: true },
+      { type: "code", label: "画像のタグ（しくみ）", code: "<img src=\"img/school.svg\" alt=\"学校\" width=\"120\">", noInsert: true },
       { type: "list", items: [
-        "<code>src</code>：画像のデータ。とても長い文字が入りますが、<b>消したり書き換えたりしない</b>。",
+        "<code>src</code>：画像ファイルの場所。<code>img/school.svg</code> は「img フォルダの中の school.svg」という意味。<code>school</code> の部分を <code>book</code> などに変えると、別のイラストになる（名前は「イラスト」タブで確認）。",
         "<code>alt</code>：画像の説明。目の不自由な人の読み上げや、画像が出ないときに使われます。",
         "<code>width</code>：画像の横幅。数字を変えると大きさが変わります。",
       ] },
@@ -989,6 +993,9 @@ function renderThemes() {
   guideBody.innerHTML = html;
 }
 
+/* イラストの画像ファイルを置いているフォルダ（このファイルと同じ場所の img フォルダ）。
+   画像ファイルは ICONS の svg から作ったもの。ICONS を直したら img フォルダのファイルも作り直す。 */
+const ICON_DIR = "img/";
 function iconSrc(icon) {
   const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>" + icon.svg + "</svg>";
   return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
@@ -1001,7 +1008,7 @@ function renderIcons() {
     if (!list.length) return;
     cards += `<h3>${esc(cat)}</h3><div class="icon-grid">`;
     list.forEach(([ic, i]) => {
-      cards += `<div class="icon-card"><img src="${iconSrc(ic)}" alt="${esc(ic.name)}"><div>${esc(ic.name)}</div>` +
+      cards += `<div class="icon-card"><img src="${iconSrc(ic)}" alt="${esc(ic.name)}"><div>${esc(ic.name)}</div><div class="icon-file">${esc(ic.file)}.svg</div>` +
         `<button class="mini" data-icon="${i}">ここに挿入</button></div>`;
     });
     cards += `</div>`;
@@ -1015,7 +1022,7 @@ function renderIcons() {
     btn.addEventListener("mousedown", (e) => e.preventDefault());
     btn.onclick = () => {
       const ic = ICONS[Number(btn.dataset.icon)];
-      insertCode(`<img src="${iconSrc(ic)}" alt="${ic.name}" width="120">`);
+      insertCode(`<img src="${ICON_DIR}${ic.file}.svg" alt="${ic.name}" width="120">`);
     };
   });
 }
@@ -1099,7 +1106,8 @@ function renderTeacher() {
   </table>
   <h3>メンテナンス（担当者が変わったとき）</h3>
   <ul>
-    <li>このファイル1つで動きます。外部サービスやログインは使っていません。</li>
+    <li>このファイル（index.html）と、イラストの <code>img</code> フォルダで動きます。外部サービスやログインは使っていません。</li>
+    <li>イラストは <code>img/school.svg</code> のような短い名前で挿入され、同じ場所の <code>img</code> フォルダの画像を表示します。<code>img</code> フォルダを消したり名前を変えたりしないでください。生徒のファイルを単体でダブルクリックして開くとイラストは出ませんが、このページの「読み込み」や「みんなの作品」で見れば表示されます。</li>
     <li>説明文・テーマ・チェック項目は、ファイル内の <code>LESSONS</code>・<code>THEMES</code>・<code>CHECKS</code> を書き換えるだけで変更できます（ファイル冒頭のコメントに場所の説明があります）。</li>
     <li>スライドは説明文（<code>LESSONS</code> など）から自動で作られます。スライド用の文章を別に直す必要はなく、説明を直すとスライドも変わります。</li>
     <li>自動保存はその端末のブラウザ内だけです。端末が変わったり、閲覧履歴を消したりすると消えるので、提出ファイルが正式なバックアップです。</li>
