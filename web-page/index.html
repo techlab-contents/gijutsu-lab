@@ -237,6 +237,13 @@
   .icon-card { border: 1px solid var(--line); border-radius: 8px; padding: 6px; text-align: center; font-size: 13px; background: #fafbfc; }
   .icon-card img { width: 56px; height: 56px; display: block; margin: 2px auto 4px; }
   .icon-card button { margin-top: 4px; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: .4em; margin: .3em 0 .7em; font-size: .87em; }
+  .sw, .rgb-demo span { display: flex; align-items: center; gap: .4em; line-height: 1.4; }
+  .sw > span { display: block; }
+  .sw i, .rgb-demo i { width: 1.6em; height: 1.6em; border-radius: .35em; border: 1px solid rgba(0,0,0,.2); flex-shrink: 0; display: inline-block; }
+  .sw code { font-size: .9em; }
+  .sw-cap { font-size: .87em; color: var(--sub); margin: .4em 0 .1em; }
+  .rgb-demo { display: grid; grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); gap: .4em; margin: .4em 0 .7em; font-size: .87em; }
   .icon-card .icon-file { font-family: Consolas, monospace; font-size: 11px; color: var(--sub); }
 
   /* みんなの作品 */
@@ -754,12 +761,45 @@ const LESSONS = [
       { type: "code", label: "小見出しに色と下線をつける", code: "h2 {\n  color: #c0392b;\n  border-bottom: 3px solid #c0392b;\n  padding-bottom: 4px;\n}" },
       { type: "code", label: "ページの背景に色をつける", code: "body {\n  background-color: #fdf6e3;\n}" },
       { type: "code", label: "箇条書きを枠で囲む", code: "ul {\n  background-color: #ffffff;\n  border: 2px solid #f0b400;\n  border-radius: 10px;\n  padding: 10px 30px;\n}" },
+      { type: "h", text: "一部分だけ色を変える（&lt;body&gt; の中に書く）" },
+      { type: "p", html: "<code>&lt;style&gt;</code> に <code>h2 { … }</code> と書くと、<b>ページ中のすべての h2</b> が変わります。<b>1か所だけ</b>変えたいときは、タグに <code>style=\"…\"</code> を書きます。" },
+      { type: "code", label: "文の一部だけ文字の色を変える", code: "<span style=\"color: #c0392b;\">ここだけ赤</span>" },
+      { type: "code", label: "段落まるごと色を変える", code: "<p style=\"color: #1a5fb4;\">この段落は青い文字になります。</p>" },
+      { type: "code", label: "マーカーを引いたようにする", code: "<span style=\"background-color: #fff176;\">大事なところ</span>" },
+      { type: "code", label: "色＋太字（いくつも書くときは ; で区切る）", code: "<span style=\"color: #c0392b; font-weight: bold;\">注意！</span>" },
+      { type: "list", items: [
+        "<code>&lt;span&gt;</code>：見た目は何も変えない「囲むだけ」のタグ。色をつけたいところを囲むのに使う。",
+        "<code>style=\"color: 色;\"</code> の書き方は、<code>&lt;style&gt;</code> の中と同じ（<b>何を: どうする;</b>）。",
+      ] },
+      { type: "note", html: "<b>使い分け</b>：同じ見た目をくり返し使うなら <code>&lt;style&gt;</code> に、1か所だけなら <code>style=\"…\"</code> に書こう。" },
+      { type: "h", text: "色の種類と書き方" },
       { type: "html", html: `<table class="tbl">
-        <tr><th>色の書き方</th><th>例</th></tr>
-        <tr><td>英語の名前</td><td><code>red</code> <code>navy</code> <code>orange</code></td></tr>
-        <tr><td>カラーコード</td><td><code>#c0392b</code>（赤） <code>#1a5fb4</code>（青） <code>#2e7d32</code>（緑）</td></tr>
-      </table>` },
-      { type: "note", html: "<b>見やすさのコツ</b>：使う色は3色くらいまで。背景がうすい色なら文字はこい色に。" },
+        <tr><th>書き方</th><th>例</th><th>しくみ</th></tr>
+        <tr><td>英語の名前</td><td><code>red</code> <code>blue</code> <code>orange</code></td><td>かんたん。でも色の種類が少なく、こい色が多い</td></tr>
+        <tr><td>カラーコード</td><td><code>#c0392b</code></td><td><b>#</b> のあとに <b>赤・緑・青</b>の強さを2けたずつ書く</td></tr>
+      </table>
+      <p><b>カラーコードのしくみ</b>：画面の色は、<b>光の三原色（赤 R・緑 G・青 B）</b>を混ぜてつくっています。それぞれの強さを <code>00</code>（光なし）〜 <code>ff</code>（いちばん強い）で表します（0〜9 と a〜f を使う16進数）。</p>
+      <div class="rgb-demo">
+        <span><i style="background:#ff0000"></i><code>#<b style="color:#d32f2f">ff</b>0000</code> 赤だけ</span>
+        <span><i style="background:#00ff00"></i><code>#00<b style="color:#2e7d32">ff</b>00</code> 緑だけ</span>
+        <span><i style="background:#0000ff"></i><code>#0000<b style="color:#1565c0">ff</b></code> 青だけ</span>
+        <span><i style="background:#ffff00"></i><code>#ffff00</code> 赤＋緑＝黄</span>
+        <span><i style="background:#ffffff"></i><code>#ffffff</code> 全部＝白</span>
+        <span><i style="background:#000000"></i><code>#000000</code> 光なし＝黒</span>
+      </div>` },
+      { type: "html", html: `<p><b>使いやすい色の見本</b>（コードをそのまま使えます）</p>
+      <p class="sw-cap">文字・見出し・枠に使う「こい色」</p>
+      <div class="swatches"><span class="sw"><i style="background:#c0392b"></i><span>赤<br><code>#c0392b</code></span></span><span class="sw"><i style="background:#d35400"></i><span>オレンジ<br><code>#d35400</code></span></span><span class="sw"><i style="background:#2e7d32"></i><span>緑<br><code>#2e7d32</code></span></span><span class="sw"><i style="background:#1a5fb4"></i><span>青<br><code>#1a5fb4</code></span></span><span class="sw"><i style="background:#1e3a5f"></i><span>紺<br><code>#1e3a5f</code></span></span><span class="sw"><i style="background:#7b3fa0"></i><span>紫<br><code>#7b3fa0</code></span></span><span class="sw"><i style="background:#795548"></i><span>茶<br><code>#795548</code></span></span><span class="sw"><i style="background:#444444"></i><span>黒っぽい灰<br><code>#444444</code></span></span></div>
+      <p class="sw-cap">背景・マーカーに使う「うすい色」</p>
+      <div class="swatches"><span class="sw"><i style="background:#fdecea"></i><span>うすい赤<br><code>#fdecea</code></span></span><span class="sw"><i style="background:#fff3e0"></i><span>うすいオレンジ<br><code>#fff3e0</code></span></span><span class="sw"><i style="background:#fff176"></i><span>マーカー黄<br><code>#fff176</code></span></span><span class="sw"><i style="background:#e8f5e9"></i><span>うすい緑<br><code>#e8f5e9</code></span></span><span class="sw"><i style="background:#e3f2fd"></i><span>うすい青<br><code>#e3f2fd</code></span></span><span class="sw"><i style="background:#f3e5f5"></i><span>うすい紫<br><code>#f3e5f5</code></span></span><span class="sw"><i style="background:#fdf6e3"></i><span>クリーム<br><code>#fdf6e3</code></span></span><span class="sw"><i style="background:#f5f5f5"></i><span>うすい灰<br><code>#f5f5f5</code></span></span></div>` },
+      { type: "h", text: "色の考え方（伝わる色の使い方）" },
+      { type: "list", items: [
+        "<b>使う色は3色まで</b>：ベースの色（背景）・メインの色（見出し）・アクセントの色（大事なところ）。目安は <b>70：25：5</b>。色が多いと、どこが大事かわからなくなる。",
+        "<b>文字と背景は「こい×うすい」</b>：差（コントラスト）が小さいと読みにくい。黄色の文字や、こい背景にこい文字はさける。",
+        "<b>色には意味がある</b>：赤＝注意・大事、青＝落ち着き・信頼、緑＝安心・OK。伝えたい気持ちに合わせて選ぶ。",
+        "<b>色だけで伝えない</b>：色の見え方は人によってちがう（色覚の多様性）。大事なところは<b>太字</b>や「⚠」などの記号もいっしょに使う。",
+      ] },
+      { type: "note", html: "<b>見やすさのチェック</b>：つくったページを少しはなれて見てみよう。いちばん大事なところに、いちばん先に目がいくかな？" },
       { type: "h", text: "イラストを入れる" },
       { type: "p", html: "入れたい場所をクリックしてから、<b>「イラスト」タブ</b>で「ここに挿入」を押します。次のようなタグが入ります。" },
       { type: "code", label: "画像のタグ（しくみ）", code: "<img src=\"img/school.svg\" alt=\"学校\" style=\"width: 120px;\">", noInsert: true },
