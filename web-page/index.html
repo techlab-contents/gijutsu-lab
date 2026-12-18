@@ -31,6 +31,7 @@
     小見出し（type: "h"）ごとに1枚になり、コード例が3つ以上続くと次の1枚に分かれます。
   ■ コード欄の機能（秀丸エディタ風：行番号・現在行・行／列表示・全角スペース表示・自動字下げ）
   ・プログラムは「コードエディタの機能」という見出しのところにまとまっています。
+  ・色分け（シンタックスハイライト）は highlightCode 関数。色は #codeWrap の --c-〇〇 で変えられます。
   ■ 先生用タブの表示
   ・URLの最後に ?teacher をつけて開いたときだけ「先生用」タブが出ます。
     例）https://techlab-contents.github.io/gijutsu-lab/web-page/?teacher
@@ -63,23 +64,27 @@
 
   /* ---------- ヘッダー ---------- */
   header {
-    background: var(--main);
+    background: linear-gradient(120deg, #1554b8 0%, #1f6feb 55%, #3d8bfd 100%);
     color: #fff;
-    padding: 8px 14px;
+    padding: 8px 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.15);
+    position: relative; z-index: 2;
     display: flex;
     align-items: center;
     gap: 14px;
     flex-wrap: wrap;
   }
-  header h1 { font-size: 17px; margin: 0; font-weight: bold; }
+  header h1 { font-size: 17px; margin: 0; font-weight: bold; letter-spacing: .02em; }
+  header h1::before { content: "</>"; font-family: Consolas, monospace; font-size: 13px; background: rgba(255,255,255,.2);
+    padding: 2px 6px; border-radius: 6px; margin-right: 8px; vertical-align: 1px; }
   .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left: auto; }
   .toolbar label { font-size: 14px; }
   .toolbar input[type=text] {
     width: 90px; padding: 5px 8px; border-radius: 6px; border: none; font: inherit;
   }
   .btn {
-    border: none; border-radius: 6px; padding: 6px 12px; background: #fff; color: var(--main-dark);
-    font-weight: bold;
+    border: none; border-radius: 8px; padding: 6px 12px; background: #fff; color: var(--main-dark);
+    font-weight: bold; box-shadow: 0 1px 2px rgba(0,0,0,.12); transition: background .15s;
   }
   .btn:hover { background: #e8f0fe; }
   .btn.ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.7); font-weight: normal; }
@@ -88,22 +93,23 @@
 
   /* ---------- タブ ---------- */
   nav {
-    display: flex; gap: 4px; padding: 6px 10px 0; background: #e9eef5; flex-wrap: wrap;
+    display: flex; gap: 2px; padding: 0 10px; background: #fff; flex-wrap: wrap; align-items: stretch;
     border-bottom: 1px solid var(--line);
   }
   nav button {
-    border: 1px solid var(--line); border-bottom: none; background: #f7f9fc; color: var(--sub);
-    padding: 6px 12px; border-radius: 8px 8px 0 0;
+    border: none; border-bottom: 3px solid transparent; background: transparent; color: var(--sub);
+    padding: 8px 12px 6px; border-radius: 0; transition: color .15s, background .15s;
   }
-  nav button.active { background: var(--panel); color: var(--main-dark); font-weight: bold; }
+  nav button:hover { color: var(--main-dark); background: #f2f6fd; }
+  nav button.active { color: var(--main-dark); font-weight: bold; border-bottom-color: var(--main); }
   nav .spacer { flex: 1; }
 
   /* ---------- 本体 ---------- */
   main {
     flex: 1; min-height: 0;
     display: flex;
-    --gw: 36%;   /* 説明欄の幅 */
-    --ew: 32%;   /* コード欄の幅 */
+    --gw: 27%;   /* 説明欄の幅 */
+    --ew: 43%;   /* コード欄の幅 */
   }
   section { min-height: 0; min-width: 0; display: flex; flex-direction: column; }
   #guide { flex: 0 0 var(--gw); }
@@ -112,26 +118,29 @@
   main.guide-hidden #guide, main.guide-hidden #split1 { display: none; }
   /* 幅を変えるつまみ */
   .splitter {
-    flex: 0 0 10px; cursor: col-resize; background: #e3e8ef; position: relative; touch-action: none;
-    border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+    flex: 0 0 8px; cursor: col-resize; background: var(--bg); position: relative; touch-action: none;
   }
   .splitter::after {
-    content: ""; position: absolute; left: 3px; top: 50%; width: 2px; height: 36px; margin-top: -18px;
-    border-left: 2px dotted #8a96a3;
+    content: ""; position: absolute; left: 2px; top: 50%; width: 4px; height: 40px; margin-top: -20px;
+    border-radius: 2px; background: #c3ccd8;
   }
-  .splitter:hover, .splitter.active { background: #cddcf5; }
+  .splitter:hover, .splitter.active { background: #dbe6f7; }
+  .splitter:hover::after, .splitter.active::after { background: var(--main); }
+  main > section { background: var(--panel); }
   body.dragging { cursor: col-resize; user-select: none; }
   body.dragging iframe { pointer-events: none; }
   nav .layout-reset { border: none; background: transparent; color: var(--sub); font-size: 13px; padding: 6px 8px; }
   nav .layout-reset:hover { color: var(--main-dark); text-decoration: underline; }
   .sec-title {
-    font-size: 13px; color: var(--sub); padding: 6px 10px; background: #eef1f5;
-    border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: bold; color: #3d4752; padding: 6px 10px; background: #f7f9fc;
+    border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; min-height: 36px;
   }
   .sec-title .right { margin-left: auto; display: flex; gap: 6px; }
   .mini {
-    border: 1px solid var(--line); background: #fff; border-radius: 5px; padding: 2px 8px; font-size: 12px; color: var(--text);
+    border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 3px 9px; font-size: 12px; color: var(--text);
+    font-weight: normal; transition: background .15s, border-color .15s;
   }
+  .mini:hover { border-color: #9db8e6; }
   .mini:hover { background: #e8f0fe; }
   .mini:disabled { opacity: .4; cursor: default; background: #fff; }
 
@@ -157,37 +166,63 @@
 
   /* ---- コードエディタ（秀丸風：行番号・現在行・桁表示・全角スペース表示） ---- */
   #codeWrap {
-    flex: 1; min-height: 0; display: flex; position: relative; background: #fffefb;
+    /* 配色（ライト）。data-theme="dark" で下のダーク配色になる */
+    --c-bg: #ffffff; --c-text: #1f2328; --c-gutter-bg: #f6f8fa; --c-gutter: #9aa5b1; --c-gutter-cur: #1554b8;
+    --c-gutter-curbg: #e8f0fe; --c-gutter-sel: #d3e2fb; --c-cur: #fffbdd; --c-curline: #f5e9a8; --c-sel: rgba(31,111,235,.22);
+    --c-caret: #1f2328;
+    --c-tag: #0550ae; --c-bracket: #8c959f; --c-attr: #8250df; --c-str: #0a7d32; --c-comment: #8c959f;
+    --c-doctype: #8c959f; --c-sel-css: #953800; --c-prop: #0550ae; --c-val: #0a3069; --c-num: #cf222e;
+    --c-kw: #cf222e; --c-fn: #8250df; --c-data: #b9c1ca; --c-ent: #953800;
+    flex: 1; min-height: 0; display: flex; position: relative; background: var(--c-bg);
     --efs: 15px;                    /* 文字の大きさ（A−/A＋で変わる） */
     --elh: calc(var(--efs) * 1.6);  /* 1行の高さ */
+    --efont: Consolas, "Cousine", "Roboto Mono", "Noto Sans Mono", "Courier New", monospace;
+  }
+  #codeWrap[data-theme="dark"] {
+    --c-bg: #1e1f22; --c-text: #d4d4d4; --c-gutter-bg: #1e1f22; --c-gutter: #5c6370; --c-gutter-cur: #e5c07b;
+    --c-gutter-curbg: #2a2c31; --c-gutter-sel: #264f78; --c-cur: #2a2c31; --c-curline: #2a2c31; --c-sel: rgba(38,79,120,.85);
+    --c-caret: #f8f8f0;
+    --c-tag: #569cd6; --c-bracket: #808080; --c-attr: #9cdcfe; --c-str: #ce9178; --c-comment: #6a9955;
+    --c-doctype: #808080; --c-sel-css: #d7ba7d; --c-prop: #9cdcfe; --c-val: #ce9178; --c-num: #b5cea8;
+    --c-kw: #c586c0; --c-fn: #dcdcaa; --c-data: #555b66; --c-ent: #d7ba7d;
   }
   #gutter {
-    flex: 0 0 auto; overflow: hidden; position: relative; background: #f0f2f5; border-right: 1px solid var(--line);
-    color: #8a96a3; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none;
-    font-family: Consolas, "Courier New", monospace; font-size: var(--efs); line-height: var(--elh);
+    flex: 0 0 auto; overflow: hidden; position: relative; background: var(--c-gutter-bg); border-right: 1px solid rgba(128,128,128,.2);
+    color: var(--c-gutter); cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none;
+    font-family: var(--efont); font-size: var(--efs); line-height: var(--elh);
   }
   #gutterInner { padding: 10px 0; will-change: transform; }
   #gutterInner div { padding: 0 8px 0 10px; text-align: right; height: var(--elh); }
-  #gutterInner div.cur { color: var(--main-dark); font-weight: bold; background: #e3ecfa; }
-  #gutterInner div.sel { background: #cddcf5; }
-  #gutter:hover { background: #e8ecf1; }
+  #gutterInner div.cur { color: var(--c-gutter-cur); font-weight: bold; background: var(--c-gutter-curbg); }
+  #gutterInner div.sel { background: var(--c-gutter-sel); }
+  #gutter:hover { filter: brightness(.97); }
   #codeArea { flex: 1; min-width: 0; position: relative; overflow: hidden; }
   #curLine {
-    position: absolute; left: 0; right: 0; height: var(--elh); background: #fff6cc;
-    border-top: 1px solid #f3e3a0; border-bottom: 1px solid #f3e3a0; pointer-events: none;
+    position: absolute; left: 0; right: 0; height: var(--elh); background: var(--c-cur);
+    border-top: 1px solid var(--c-curline); border-bottom: 1px solid var(--c-curline); pointer-events: none;
   }
   #mirror, #editor {
     position: absolute; inset: 0; margin: 0; border: none; padding: 10px 12px;
-    font-family: Consolas, "Courier New", monospace; font-size: var(--efs); line-height: var(--elh);
+    font-family: var(--efont); font-size: var(--efs); line-height: var(--elh);
     tab-size: 2; white-space: pre; letter-spacing: 0; word-spacing: 0;
   }
-  #mirror { color: transparent; overflow: hidden; pointer-events: none; }
+  /* 色つきの文字は #mirror（後ろ）に表示し、#editor（前）の文字は透明にしてカーソルと選択だけを見せる */
+  #mirror { color: var(--c-text); overflow: hidden; pointer-events: none; }
+  #codeArea.composing #mirror, #codeArea.composing #mirror * { color: transparent !important; }
+  #codeArea.composing #editor { color: var(--c-text); }
+  .t-tag { color: var(--c-tag); } .t-br { color: var(--c-bracket); } .t-attr { color: var(--c-attr); }
+  .t-str { color: var(--c-str); } .t-com { color: var(--c-comment); font-style: italic; } .t-doc { color: var(--c-doctype); }
+  .t-csel { color: var(--c-sel-css); } .t-prop { color: var(--c-prop); } .t-val { color: var(--c-val); }
+  .t-num { color: var(--c-num); } .t-kw { color: var(--c-kw); } .t-fn { color: var(--c-fn); }
+  .t-data { color: var(--c-data); } .t-ent { color: var(--c-ent); }
   #mirrorInner { will-change: transform; }
   #mirror .zs { outline: 1px dashed #e53935; outline-offset: -2px; background: rgba(229,57,53,.12); }
-  #editor { width: 100%; height: 100%; resize: none; outline: none; background: transparent; color: var(--text); overflow: auto; }
+  #editor { width: 100%; height: 100%; resize: none; outline: none; background: transparent; color: transparent;
+    caret-color: var(--c-caret); overflow: auto; }
+  #editor::selection { background: var(--c-sel); color: transparent; }
   #statusBar {
     display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 3px 10px; font-size: 12px;
-    background: #eef1f5; border-top: 1px solid var(--line); color: var(--sub);
+    background: #f7f9fc; border-top: 1px solid var(--line); color: var(--sub);
     font-family: Consolas, "Noto Sans JP", sans-serif;
   }
   #statusBar b { color: var(--text); }
@@ -331,6 +366,7 @@
       <span class="right">文字
         <button class="mini" id="btnFontDown" title="文字を小さく">A−</button>
         <button class="mini" id="btnFontUp" title="文字を大きく">A＋</button>
+        <button class="mini" id="btnTheme" title="コード欄の色（明るい／暗い）を切りかえます">🌙 ダーク</button>
       </span>
     </div>
   </section>
@@ -1071,8 +1107,8 @@ function renderTeacher() {
 }
 
 /* ---------- 画面の幅の調整（つまみをドラッグ） ---------- */
-const LAYOUT_KEY = STORAGE_KEY + "_layout";
-const DEFAULT_LAYOUT = { gw: 36, ew: 32 };   // ％（説明欄・コード欄）
+const LAYOUT_KEY = STORAGE_KEY + "_layout_v2";   // v2：コード欄を広めにした初期値
+const DEFAULT_LAYOUT = { gw: 27, ew: 43 };   // ％（説明欄・コード欄）
 const MIN_W = 15;                            // どの欄もこれ（％）より狭くしない
 let layout = { ...DEFAULT_LAYOUT };
 function applyLayout() {
@@ -1536,7 +1572,8 @@ function refreshEditor() {
     }
     // 全角スペースだけ見えるようにした「影」の文字（文字そのものは透明）
     let zs = 0;
-    mirrorInner.innerHTML = esc(text).replace(/\u3000/g, () => { zs++; return '<span class="zs">\u3000</span>'; }) + "\n";
+    zs = (text.match(/\u3000/g) || []).length;
+    mirrorInner.innerHTML = highlightCode(text) + "\n";
     $("stWarn").textContent = zs ? "⚠ 全角スペース " + zs + "個" : "";
     $("stTotal").textContent = "全 " + lineCount + " 行";
   }
@@ -1595,8 +1632,10 @@ function lineAtY(clientY) {
 }
 function selectLines(a, b) {
   const l1 = Math.min(a, b), l2 = Math.max(a, b);
-  editor.focus();
+  const st = editor.scrollTop, sl = editor.scrollLeft;   // フォーカスしたときに勝手にスクロールしないようにする
+  editor.focus({ preventScroll: true });
   editor.setSelectionRange(lineStart(l1), lineEndWithBreak(l2));
+  editor.scrollTop = st; editor.scrollLeft = 0;
   rememberCursor();
   updateCursorInfo();
 }
@@ -1669,6 +1708,106 @@ editor.addEventListener("keydown", (e) => {
     return;
   }
 });
+
+
+/* ---------- 色分け（シンタックスハイライト） ----------
+   HTML・CSS（<style>の中）・JavaScript（<script>の中）を色分けして #mirror に表示する。
+   文字の位置がずれないように、文字は1文字も足したり消したりしない（spanで囲むだけ）。 */
+function hEsc(t) {
+  return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/\u3000/g, '<span class="zs">\u3000</span>');
+}
+function sp(cls, t) { return t ? '<span class="' + cls + '">' + hEsc(t) + "</span>" : ""; }
+const JS_KEYWORDS = new Set(("const let var function return if else for while do break continue new true false null undefined " +
+  "this typeof switch case default try catch finally class of in async await").split(" "));
+function hlJs(code) {
+  const re = /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|`[^`]*`?|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\b\d+(?:\.\d+)?\b|[A-Za-z_$][\w$]*|[\s\S]/g;
+  let out = "", m;
+  while ((m = re.exec(code))) {
+    const t = m[0], c = t.charAt(0);
+    if (t.startsWith("//") || t.startsWith("/*")) out += sp("t-com", t);
+    else if (c === '"' || c === "'" || c === "`") out += sp("t-str", t);
+    else if (/^\d/.test(t)) out += sp("t-num", t);
+    else if (/^[A-Za-z_$]/.test(t)) {
+      if (JS_KEYWORDS.has(t)) out += sp("t-kw", t);
+      else if (/^\s*\(/.test(code.slice(re.lastIndex, re.lastIndex + 20))) out += sp("t-fn", t);
+      else out += hEsc(t);
+    } else out += hEsc(t);
+  }
+  return out;
+}
+function hlCss(code) {
+  const re = /\/\*[\s\S]*?(?:\*\/|$)|"[^"\n]*"?|'[^'\n]*'?|[{}:;]|#[0-9a-fA-F]{3,8}\b|-?\d+(?:\.\d+)?(?:px|%|em|rem|vh|vw|s|deg)?|[^{}:;"'\/#\d-]+|[\s\S]/g;
+  let out = "", m, inBlock = false, inValue = false;
+  while ((m = re.exec(code))) {
+    const t = m[0];
+    if (t.startsWith("/*")) out += sp("t-com", t);
+    else if (t === "{") { inBlock = true; inValue = false; out += sp("t-br", t); }
+    else if (t === "}") { inBlock = false; inValue = false; out += sp("t-br", t); }
+    else if (t === ":" && inBlock) { inValue = true; out += sp("t-br", t); }
+    else if (t === ";") { inValue = false; out += sp("t-br", t); }
+    else if (!inBlock) out += sp("t-csel", t);
+    else if (!inValue) out += sp("t-prop", t);
+    else if (/^["']/.test(t)) out += sp("t-str", t);
+    else if (/^(#|-?\d)/.test(t)) out += sp("t-num", t);
+    else out += sp("t-val", t);
+  }
+  return out;
+}
+function hlTag(tag) {
+  // tag は "<" から ">" まで（">" がない場合もある）
+  const m = tag.match(/^(<\/?)([A-Za-z][\w-]*)([\s\S]*?)(\/?>)?$/);
+  if (!m) return hEsc(tag);
+  let out = sp("t-br", m[1]) + sp("t-tag", m[2]);
+  const re = /([^\s=>\/"']+)|(=)|("[^"]*"?|'[^']*'?)|(\s+)|([\s\S])/g;
+  let a;
+  while ((a = re.exec(m[3]))) {
+    if (a[1]) out += sp("t-attr", a[1]);
+    else if (a[3]) out += /^["']data:/.test(a[3]) ? sp("t-data", a[3]) : sp("t-str", a[3]);
+    else if (a[2]) out += sp("t-br", a[2]);
+    else out += hEsc(a[0]);
+  }
+  return out + sp("t-br", m[4] || "");
+}
+function highlightCode(text) {
+  const re = /<!--[\s\S]*?(?:-->|$)|<!DOCTYPE[^>]*>?|<\/?[A-Za-z][^<>]*>?|&[#\w]+;/gi;
+  let out = "", last = 0, m;
+  while ((m = re.exec(text))) {
+    out += hEsc(text.slice(last, m.index));
+    const t = m[0];
+    if (t.startsWith("<!--")) out += sp("t-com", t);
+    else if (/^<!DOCTYPE/i.test(t)) out += sp("t-doc", t);
+    else if (t.charAt(0) === "&") out += sp("t-ent", t);
+    else {
+      out += hlTag(t);
+      const open = t.match(/^<(style|script)\b/i);
+      if (open && t.endsWith(">")) {
+        const close = new RegExp("</" + open[1] + "\\s*>", "i");
+        const rest = text.slice(re.lastIndex);
+        const c = rest.search(close);
+        const body = c < 0 ? rest : rest.slice(0, c);
+        out += open[1].toLowerCase() === "style" ? hlCss(body) : hlJs(body);
+        re.lastIndex += body.length;
+      }
+    }
+    last = re.lastIndex;
+  }
+  return out + hEsc(text.slice(last));
+}
+
+/* 日本語の変換中は、変換中の下線が見えるように、ふつうの文字表示にもどす */
+editor.addEventListener("compositionstart", () => $("codeArea").classList.add("composing"));
+editor.addEventListener("compositionend", () => { $("codeArea").classList.remove("composing"); refreshEditor(); });
+
+/* コード欄の配色（ライト／ダーク） */
+const THEME_KEY = STORAGE_KEY + "_theme";
+function setTheme(t) {
+  $("codeWrap").dataset.theme = t;
+  $("btnTheme").textContent = t === "dark" ? "☀ ライト" : "🌙 ダーク";
+  try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+}
+$("btnTheme").onclick = () => setTheme($("codeWrap").dataset.theme === "dark" ? "light" : "dark");
+try { setTheme(localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light"); } catch (e) { setTheme("light"); }
 
 /* 文字の大きさ */
 function setFontSize(px) {
