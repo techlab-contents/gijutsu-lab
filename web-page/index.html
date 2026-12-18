@@ -31,6 +31,7 @@
     小見出し（type: "h"）ごとに1枚になり、コード例が3つ以上続くと次の1枚に分かれます。
   ■ コード欄の機能（秀丸エディタ風：行番号・現在行・行／列表示・全角スペース表示・自動字下げ）
   ・プログラムは「コードエディタの機能」という見出しのところにまとまっています。
+  ・折りたたみは「折りたたみ」の見出しのところ。たたんだ中身は foldStore に入れ、保存・プレビューは fullCode() を使う。
   ・色分け（シンタックスハイライト）は highlightCode 関数。色は #codeWrap の --c-〇〇 で変えられます。
   ■ 先生用タブの表示
   ・URLの最後に ?teacher をつけて開いたときだけ「先生用」タブが出ます。
@@ -194,7 +195,15 @@
     font-family: var(--efont); font-size: var(--efs); line-height: var(--elh);
   }
   #gutterInner { padding: 10px 0; will-change: transform; }
-  #gutterInner div { padding: 0 8px 0 10px; text-align: right; height: var(--elh); }
+  #gutterInner div { padding: 0 8px 0 2px; text-align: right; height: var(--elh); display: flex; align-items: center; }
+  #gutterInner .ln { flex: 1; }
+  #gutterInner .fb { width: 1.3em; flex-shrink: 0; text-align: center; font-size: .8em; color: var(--main); border-radius: 3px; }
+  #gutterInner .fb[data-fold], #gutterInner .fb[data-unfold] { cursor: pointer; }
+  #gutterInner .fb[data-fold] { opacity: .55; }
+  #gutterInner div:hover .fb[data-fold] { opacity: 1; }
+  #gutterInner .fb:hover { background: rgba(31,111,235,.18); }
+  #gutterInner .fb.closed { color: #fff; background: var(--main); opacity: 1; }
+  .fold-ph { background: rgba(31,111,235,.10); outline: 1px dashed rgba(31,111,235,.55); border-radius: 3px; color: var(--c-comment) !important; }
   #gutterInner div.cur { color: var(--c-gutter-cur); font-weight: bold; background: var(--c-gutter-curbg); }
   #gutterInner div.sel { background: var(--c-gutter-sel); }
   #gutter:hover { filter: brightness(.97); }
@@ -356,6 +365,8 @@
   <section id="editorSec">
     <div class="sec-title">✏️ コード
       <span class="right">
+        <button class="mini" id="btnFoldHead" title="head（タイトルやCSSの部分）を1行にたたんで、body だけを見やすくします">▸ head をたたむ</button>
+        <button class="mini" id="btnUnfoldAll" title="たたんだところをすべて開きます">▾ すべて開く</button>
         <button class="mini" id="btnUndo" title="1つ前の状態に戻します（Ctrl + Z）">↶ 戻る</button>
         <button class="mini" id="btnRedo" title="戻したものを元に進めます（Ctrl + Y）">↷ 進む</button>
         <button class="mini" id="btnShowGuide" style="display:none">▶ 説明をひらく</button></span>
@@ -687,6 +698,7 @@ const LESSONS = [
       ] },
       { type: "note", html: "<b>ポイント</b>：終了タグの「/」を忘れると、表示がくずれます。" },
       { type: "note", html: "<b>コード欄の便利な機能</b>：左の<b>行番号</b>を押すとその行をまるごと選べます（ドラッグで何行でも）。下の帯に今いる<b>行と列</b>が出ます。<b>赤い点線の四角</b>は全角スペースで、タグやCSSが動かない原因になるので半角スペースに直そう。" },
+      { type: "note", html: "<b>折りたたみ</b>：行番号の左の <b>▾</b> を押すと、そのタグの中身を1行にたためます（<b>▸</b> で開く）。上の「▸ head をたたむ」を押すと、いま書いている <code>&lt;body&gt;</code> だけが見やすくなります。たたんでも作品は変わりません。" },
       { type: "h", text: "ページ全体の形（html・head・body）" },
       { type: "code", label: "どのページも、この形でできている", code: "<html>\n<head>\n  <title>ブラウザのタブに出る名前</title>\n</head>\n<body>\n  ここに書いたものが画面に表示される\n</body>\n</html>", noInsert: true },
       { type: "list", items: [
@@ -890,7 +902,7 @@ function loadState() {
   catch (e) { return {}; }
 }
 function saveState() {
-  const state = { code: editor.value, no: $("studentNo").value, tab: currentTab, savedAt: Date.now() };
+  const state = { code: fullCode(), no: $("studentNo").value, tab: currentTab, savedAt: Date.now() };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     const t = new Date();
@@ -909,7 +921,7 @@ const PREVIEW_HELPER = "<script>document.addEventListener('click',function(e){" 
   "var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');" +
   "if(h.charAt(0)==='#'){e.preventDefault();var t=document.getElementById(decodeURIComponent(h.slice(1)));if(t)t.scrollIntoView({behavior:'smooth'});}" +
   "else{a.target='_blank';}});<\/script>";
-function previewDoc() { return editor.value + PREVIEW_HELPER; }
+function previewDoc() { return fullCode() + PREVIEW_HELPER; }
 function updatePreview() {
   refreshEditor();
   preview.srcdoc = previewDoc();
@@ -937,7 +949,9 @@ function rememberCursor() { lastCursor = [editor.selectionStart, editor.selectio
 document.addEventListener("selectionchange", () => { if (document.activeElement === editor) rememberCursor(); });
 function insertCode(code) {
   const len = editor.value.length;
-  const s = Math.min(lastCursor[0], len), e = Math.min(lastCursor[1], len);
+  let s = Math.min(lastCursor[0], len), e = Math.min(lastCursor[1], len);
+  const opened = guardFold(s, e);            // たたんだ部分に入れようとしたら、先に開く
+  if (opened != null) { s = e = opened; }
   commitHistory();
   editor.focus();
   editor.setSelectionRange(s, e);
@@ -1069,7 +1083,7 @@ function renderIcons() {
 
 function renderChecks() {
   let doc;
-  try { doc = new DOMParser().parseFromString(editor.value, "text/html"); }
+  try { doc = new DOMParser().parseFromString(fullCode(), "text/html"); }
   catch (e) { doc = document.implementation.createHTMLDocument(""); }
   let okCount = 0, autoCount = 0;
   let rows = "";
@@ -1080,7 +1094,7 @@ function renderChecks() {
     }
     autoCount++;
     let ok = false;
-    try { ok = c.test(doc, editor.value); } catch (e) { ok = false; }
+    try { ok = c.test(doc, fullCode()); } catch (e) { ok = false; }
     if (ok) okCount++;
     rows += `<div class="check ${ok ? "ok" : "ng"}"><span class="mark">${ok ? "✔" : "−"}</span><div>${esc(c.label)}<small>第${c.lesson}回・${esc(c.hint)}</small></div></div>`;
   }
@@ -1227,7 +1241,7 @@ $("btnDownload").onclick = () => {
     $("studentNo").focus();
     return;
   }
-  const blob = new Blob([editor.value], { type: "text/html" });
+  const blob = new Blob([fullCode()], { type: "text/html" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = no + ".html";
@@ -1243,7 +1257,7 @@ $("btnLoad").onclick = () => $("fileInput").click();
 $("fileInput").onchange = (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  if (editor.value.trim() !== "" && editor.value !== STARTER &&
+  if (editor.value.trim() !== "" && fullCode() !== STARTER &&
       !confirm("今のコードを「" + file.name + "」の内容に置きかえます。よろしいですか？")) {
     e.target.value = "";
     return;
@@ -1611,23 +1625,166 @@ function refreshEditor() {
     lastRenderedText = text;
     lineStarts = [0];
     for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) lineStarts.push(i + 1);
-    if (lineStarts.length !== lineCount) {
-      lineCount = lineStarts.length;
-      let h = "";
-      for (let i = 1; i <= lineCount; i++) h += "<div>" + i + "</div>";
-      gutterInner.innerHTML = h;
-      gutterInner.style.minWidth = (String(lineCount).length + 2) + "ch";
-    }
+    lineCount = lineStarts.length;
+    renderGutter(text);
     // 全角スペースだけ見えるようにした「影」の文字（文字そのものは透明）
     let zs = 0;
     zs = (text.match(/\u3000/g) || []).length;
-    mirrorInner.innerHTML = highlightCode(text) + "\n";
+    mirrorInner.innerHTML = highlightWithFolds(text) + "\n";
     $("stWarn").textContent = zs ? "⚠ 全角スペース " + zs + "個" : "";
     $("stTotal").textContent = "全 " + lineCount + " 行";
   }
   syncScroll();
   updateCursorInfo();
 }
+
+
+/* =================================================================
+   折りたたみ（head・body・style・script・ul などの中身をかくす）
+   ・行番号の左の ▾ を押すと、そのタグの中身を1行にたたむ。▸ を押すと開く。
+   ・たたんだ部分は「⋯ ○行をたたんでいます … ⟦番号⟧」という1行になり、
+     本当の中身は foldStore に入れておく。プレビュー・保存・ダウンロード・チェック表は
+     fullCode()（たたんだ部分をもどしたコード）を使うので、たたんでも作品は変わらない。
+   ・たたんだ行を書きかえようとしたら、自動で開いてから書きかえる。
+   ================================================================= */
+const FOLD_TAGS = ["head", "body", "style", "script", "ul", "ol", "div", "table", "section", "header", "footer", "nav", "main"];
+const FOLD_SRC = "[ \\t]*⋯ \\d+行をたたんでいます（▸ で開く）⟦(\\d+)⟧";
+let foldStore = {};
+let foldSeq = 0;
+let foldable = {};          // たためる行（1から）→ 閉じタグの行
+
+function expandFolds(t) {
+  const re = new RegExp(FOLD_SRC, "g");
+  for (let i = 0; i < 50 && re.test(t); i++) {
+    re.lastIndex = 0;
+    t = t.replace(re, (m, id) => (foldStore[id] != null ? foldStore[id] : m));
+    re.lastIndex = 0;
+  }
+  return t;
+}
+function fullCode() { return expandFolds(editor.value); }
+
+function findFoldable(lines) {
+  const res = {};
+  const open = new RegExp("^\\s*<(" + FOLD_TAGS.join("|") + ")(\\s[^>]*)?>", "i");
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(open);
+    if (!m) continue;
+    const tag = m[1].toLowerCase();
+    if (new RegExp("</" + tag + "\\s*>", "i").test(lines[i])) continue;   // 1行で閉じている
+    const reO = new RegExp("<" + tag + "(\\s|>)", "gi"), reC = new RegExp("</" + tag + "\\s*>", "gi");
+    let depth = 0;
+    for (let j = i; j < lines.length; j++) {
+      depth += (lines[j].match(reO) || []).length - (lines[j].match(reC) || []).length;
+      if (depth <= 0) { if (j > i + 1) res[i + 1] = j + 1; break; }
+    }
+  }
+  return res;
+}
+
+function renderGutter(text) {
+  const lines = text.split("\n");
+  foldable = findFoldable(lines);
+  const ph = new RegExp(FOLD_SRC);
+  let h = "";
+  for (let i = 1; i <= lines.length; i++) {
+    let mark = "";
+    const m = lines[i - 1].match(ph);
+    if (m) mark = `<span class="fb closed" data-unfold="${m[1]}" title="開く">▸</span>`;
+    else if (foldable[i]) mark = `<span class="fb" data-fold="${i}" title="たたむ">▾</span>`;
+    else mark = `<span class="fb"></span>`;
+    h += "<div>" + mark + "<span class=\"ln\">" + i + "</span></div>";
+  }
+  gutterInner.innerHTML = h;
+  gutterInner.style.minWidth = (String(lines.length).length + 3.5) + "ch";
+  lastCurLine = 0; lastSel = "";      // 行番号の色をつけ直す
+}
+
+/* 色分け：たたんだ行だけは別の見た目にする */
+function highlightWithFolds(text) {
+  const re = new RegExp(FOLD_SRC, "g");
+  let out = "", last = 0, m;
+  while ((m = re.exec(text))) {
+    out += highlightCode(text.slice(last, m.index)) + '<span class="fold-ph">' + hEsc(m[0]) + "</span>";
+    last = re.lastIndex;
+  }
+  return out + highlightCode(text.slice(last));
+}
+
+/* 行（1から）の中身をたたむ */
+function foldLine(n) {
+  const close = foldable[n];
+  if (!close) return;
+  const from = lineStarts[n];                       // 次の行の先頭
+  const to = lineStarts[close - 1] - 1;             // 閉じタグの行の直前の改行の位置
+  if (to <= from) return;
+  const hidden = editor.value.slice(from, to);
+  const count = close - n - 1;
+  const indent = (hidden.match(/^[ \t]*/) || [""])[0];
+  const id = String(++foldSeq);
+  foldStore[id] = hidden;
+  commitHistory();
+  const st = editor.scrollTop;
+  editor.setRangeText(indent + "⋯ " + count + "行をたたんでいます（▸ で開く）⟦" + id + "⟧", from, to, "preserve");
+  editor.scrollTop = st;
+  rememberCursor();
+  commitHistory();
+  refreshEditor();
+}
+/* たたんだ部分を開く（開いた場所の先頭の位置を返す） */
+function unfoldId(id) {
+  const re = new RegExp(FOLD_SRC.replace("(\\d+)", "(" + id + ")"));
+  const m = re.exec(editor.value);
+  if (!m || foldStore[id] == null) return null;
+  const st = editor.scrollTop;
+  editor.setRangeText(foldStore[id], m.index, m.index + m[0].length, "preserve");
+  editor.scrollTop = st;
+  rememberCursor();
+  refreshEditor();
+  return m.index;
+}
+function unfoldAll() {
+  let n = 0;
+  commitHistory();
+  for (let i = 0; i < 50; i++) {
+    const m = new RegExp(FOLD_SRC).exec(editor.value);
+    if (!m || unfoldId(m[1]) == null) break;
+    n++;
+  }
+  commitHistory();
+  return n;
+}
+/* s〜e の範囲がたたんだ行にかかっていたら開く（開いたら、その位置を返す） */
+function guardFold(s, e) {
+  const re = new RegExp(FOLD_SRC, "g");
+  let m, hit = null;
+  while ((m = re.exec(editor.value))) {
+    if (s <= m.index + m[0].length && e >= m.index) { hit = m[1]; break; }
+  }
+  if (hit == null) return null;
+  commitHistory();
+  const pos = unfoldId(hit);
+  toast("たたんでいた部分を開きました");
+  return pos;
+}
+editor.addEventListener("beforeinput", (e) => {
+  if (!/^(insert|delete)/.test(e.inputType)) return;
+  let s = editor.selectionStart, en = editor.selectionEnd;
+  if (s === en && e.inputType === "deleteContentBackward") s = Math.max(0, s - 1);
+  if (s === en && e.inputType === "deleteContentForward") en = en + 1;
+  if (guardFold(s, en) != null && e.cancelable) e.preventDefault();
+});
+
+/* head をたたむ／すべて開くボタン */
+$("btnFoldHead").addEventListener("mousedown", (e) => e.preventDefault());
+$("btnUnfoldAll").addEventListener("mousedown", (e) => e.preventDefault());
+$("btnFoldHead").onclick = () => {
+  refreshEditor();
+  const n = Object.keys(foldable).map(Number).find(i => /^\s*<head(\s|>)/i.test(editor.value.slice(lineStarts[i - 1], lineEndWithBreak(i))));
+  if (n) { foldLine(n); toast("head（タイトルやCSS）をたたみました"); }
+  else toast("head はもうたたまれています");
+};
+$("btnUnfoldAll").onclick = () => { toast(unfoldAll() ? "すべて開きました" : "たたんでいるところはありません"); };
 
 /* スクロールを行番号・影・現在行にそろえる */
 function syncScroll() {
@@ -1689,6 +1846,12 @@ function selectLines(a, b) {
 }
 gutter.addEventListener("pointerdown", (e) => {
   e.preventDefault();
+  const fb = e.target.closest && e.target.closest(".fb[data-fold], .fb[data-unfold]");
+  if (fb) {
+    if (fb.dataset.fold) foldLine(Number(fb.dataset.fold));
+    else { commitHistory(); unfoldId(fb.dataset.unfold); commitHistory(); }
+    return;
+  }
   const n = lineAtY(e.clientY);
   if (e.shiftKey && document.activeElement === editor) gutterAnchor = lineOf(editor.selectionStart);
   else gutterAnchor = n;
@@ -1723,6 +1886,7 @@ function replaceRange(s, e, text, selS, selE) {
 editor.addEventListener("keydown", (e) => {
   if (e.isComposing || e.keyCode === 229) return;      // 日本語の変換中は何もしない
   const v = editor.value, s = editor.selectionStart, en = editor.selectionEnd;
+  if ((e.key === "Enter" || e.key === "Tab") && guardFold(s, en) != null) { e.preventDefault(); return; }
 
   if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
     const ls = v.lastIndexOf("\n", s - 1) + 1;
