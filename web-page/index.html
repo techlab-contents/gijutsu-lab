@@ -29,6 +29,8 @@
     スライド用の文章を別に書く必要はなく、説明を直すとスライドも変わります。
   ・作り方は「スライド表示」の節（buildLessonSlides 関数）にあります。
     小見出し（type: "h"）ごとに1枚になり、コード例が3つ以上続くと次の1枚に分かれます。
+  ■ コード欄の機能（秀丸エディタ風：行番号・現在行・行／列表示・全角スペース表示・自動字下げ）
+  ・プログラムは「コードエディタの機能」という見出しのところにまとまっています。
   ■ 先生用タブの表示
   ・URLの最後に ?teacher をつけて開いたときだけ「先生用」タブが出ます。
     例）https://techlab-contents.github.io/gijutsu-lab/web-page/?teacher
@@ -153,11 +155,44 @@
   table.tbl th { background: #f2f4f7; }
   code { background: #eef1f5; padding: 0 4px; border-radius: 4px; font-family: Consolas, monospace; }
 
-  #editor {
-    flex: 1; width: 100%; border: none; resize: none; padding: 10px 12px; outline: none;
-    font-family: Consolas, "Courier New", monospace; font-size: 15px; line-height: 1.6;
-    tab-size: 2; white-space: pre; background: #fffefb;
+  /* ---- コードエディタ（秀丸風：行番号・現在行・桁表示・全角スペース表示） ---- */
+  #codeWrap {
+    flex: 1; min-height: 0; display: flex; position: relative; background: #fffefb;
+    --efs: 15px;                    /* 文字の大きさ（A−/A＋で変わる） */
+    --elh: calc(var(--efs) * 1.6);  /* 1行の高さ */
   }
+  #gutter {
+    flex: 0 0 auto; overflow: hidden; position: relative; background: #f0f2f5; border-right: 1px solid var(--line);
+    color: #8a96a3; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none;
+    font-family: Consolas, "Courier New", monospace; font-size: var(--efs); line-height: var(--elh);
+  }
+  #gutterInner { padding: 10px 0; will-change: transform; }
+  #gutterInner div { padding: 0 8px 0 10px; text-align: right; height: var(--elh); }
+  #gutterInner div.cur { color: var(--main-dark); font-weight: bold; background: #e3ecfa; }
+  #gutterInner div.sel { background: #cddcf5; }
+  #gutter:hover { background: #e8ecf1; }
+  #codeArea { flex: 1; min-width: 0; position: relative; overflow: hidden; }
+  #curLine {
+    position: absolute; left: 0; right: 0; height: var(--elh); background: #fff6cc;
+    border-top: 1px solid #f3e3a0; border-bottom: 1px solid #f3e3a0; pointer-events: none;
+  }
+  #mirror, #editor {
+    position: absolute; inset: 0; margin: 0; border: none; padding: 10px 12px;
+    font-family: Consolas, "Courier New", monospace; font-size: var(--efs); line-height: var(--elh);
+    tab-size: 2; white-space: pre; letter-spacing: 0; word-spacing: 0;
+  }
+  #mirror { color: transparent; overflow: hidden; pointer-events: none; }
+  #mirrorInner { will-change: transform; }
+  #mirror .zs { outline: 1px dashed #e53935; outline-offset: -2px; background: rgba(229,57,53,.12); }
+  #editor { width: 100%; height: 100%; resize: none; outline: none; background: transparent; color: var(--text); overflow: auto; }
+  #statusBar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 3px 10px; font-size: 12px;
+    background: #eef1f5; border-top: 1px solid var(--line); color: var(--sub);
+    font-family: Consolas, "Noto Sans JP", sans-serif;
+  }
+  #statusBar b { color: var(--text); }
+  #statusBar .warn { color: #c62828; font-weight: bold; }
+  #statusBar .right { margin-left: auto; display: flex; gap: 4px; align-items: center; }
   #preview { flex: 1; width: 100%; border: none; background: #fff; }
 
   /* イラスト一覧 */
@@ -280,7 +315,24 @@
         <button class="mini" id="btnRedo" title="戻したものを元に進めます（Ctrl + Y）">↷ 進む</button>
         <button class="mini" id="btnShowGuide" style="display:none">▶ 説明をひらく</button></span>
     </div>
-    <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div id="codeWrap">
+      <div id="gutter" title="行番号をクリックすると1行選択。ドラッグで複数行、Shift+クリックで範囲を広げられます"><div id="gutterInner"></div></div>
+      <div id="codeArea">
+        <div id="curLine"></div>
+        <pre id="mirror" aria-hidden="true"><div id="mirrorInner"></div></pre>
+        <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea>
+      </div>
+    </div>
+    <div id="statusBar">
+      <span id="stPos">1 行，1 列</span>
+      <span id="stSel"></span>
+      <span id="stTotal"></span>
+      <span id="stWarn" class="warn" title="赤い点線の四角が全角スペースです。HTMLやCSSが動かない原因になるので、半角スペースに直そう"></span>
+      <span class="right">文字
+        <button class="mini" id="btnFontDown" title="文字を小さく">A−</button>
+        <button class="mini" id="btnFontUp" title="文字を大きく">A＋</button>
+      </span>
+    </div>
   </section>
 
   <div class="splitter" id="split2" title="左右にドラッグすると幅を変えられます（ダブルクリックでもとに戻す）"></div>
@@ -587,6 +639,7 @@ const LESSONS = [
         "2つのタグではさまれた文字が、画面に表示される。",
       ] },
       { type: "note", html: "<b>ポイント</b>：終了タグの「/」を忘れると、表示がくずれます。" },
+      { type: "note", html: "<b>コード欄の便利な機能</b>：左の<b>行番号</b>を押すとその行をまるごと選べます（ドラッグで何行でも）。下の帯に今いる<b>行と列</b>が出ます。<b>赤い点線の四角</b>は全角スペースで、タグやCSSが動かない原因になるので半角スペースに直そう。" },
       { type: "h", text: "ページ全体の形（html・head・body）" },
       { type: "code", label: "どのページも、この形でできている", code: "<html>\n<head>\n  <title>ブラウザのタブに出る名前</title>\n</head>\n<body>\n  ここに書いたものが画面に表示される\n</body>\n</html>", noInsert: true },
       { type: "list", items: [
@@ -778,10 +831,12 @@ const PREVIEW_HELPER = "<script>document.addEventListener('click',function(e){" 
   "else{a.target='_blank';}});<\/script>";
 function previewDoc() { return editor.value + PREVIEW_HELPER; }
 function updatePreview() {
+  refreshEditor();
   preview.srcdoc = previewDoc();
   if (currentTab === CHECK_TAB) renderChecks();
 }
 function onEdit() {
+  refreshEditor();
   clearTimeout(timer);
   timer = setTimeout(() => { updatePreview(); saveState(); commitHistory(); }, 500);
 }
@@ -1437,14 +1492,196 @@ editor.addEventListener("keydown", (e) => {
 });
 editor.addEventListener("input", () => { $("btnUndo").disabled = false; });
 
-/* ---------- Tabキーでスペースを入れる ---------- */
+/* =================================================================
+   コードエディタの機能（秀丸エディタを参考）
+   ・行番号（クリックで1行選択／ドラッグで複数行／Shift+クリックで範囲を広げる）
+   ・カーソルのある行（現在行）に色をつける
+   ・下の帯に「○行，○列」、選択した文字数、全体の行数を表示
+   ・全角スペースを赤い点線の四角で表示（HTML・CSSが動かない原因になるため）
+   ・Enterで前の行の字下げ（インデント）を引きつぐ
+   ・複数行を選んで Tab で字下げ、Shift+Tab で字下げをもどす
+   ・A−/A＋ で文字の大きさを変える
+   ================================================================= */
+const gutter = $("gutter"), gutterInner = $("gutterInner"), mirrorInner = $("mirrorInner"), curLineEl = $("curLine");
+const FONT_KEY = STORAGE_KEY + "_fontsize";
+const PAD_TOP = 10;            // #editor の padding-top と同じ値
+let lineCount = 0;
+let lineStarts = [0];          // 各行の先頭の文字位置
+
+function lineHeight() { return parseFloat(getComputedStyle(editor).lineHeight) || 24; }
+
+/* 文字の位置 → 行番号（1から） */
+function lineOf(pos) {
+  let lo = 0, hi = lineStarts.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (lineStarts[mid] <= pos) lo = mid; else hi = mid - 1; }
+  return lo + 1;
+}
+function lineStart(n) { return lineStarts[Math.max(0, Math.min(n, lineStarts.length) - 1)]; }
+function lineEndWithBreak(n) { return n < lineStarts.length ? lineStarts[n] : editor.value.length; }
+
+/* 中身が変わったとき：行番号と全角スペースの表示を作り直す */
+let lastRenderedText = null;
+function refreshEditor() {
+  const text = editor.value;
+  if (text !== lastRenderedText) {
+    lastRenderedText = text;
+    lineStarts = [0];
+    for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) lineStarts.push(i + 1);
+    if (lineStarts.length !== lineCount) {
+      lineCount = lineStarts.length;
+      let h = "";
+      for (let i = 1; i <= lineCount; i++) h += "<div>" + i + "</div>";
+      gutterInner.innerHTML = h;
+      gutterInner.style.minWidth = (String(lineCount).length + 2) + "ch";
+    }
+    // 全角スペースだけ見えるようにした「影」の文字（文字そのものは透明）
+    let zs = 0;
+    mirrorInner.innerHTML = esc(text).replace(/\u3000/g, () => { zs++; return '<span class="zs">\u3000</span>'; }) + "\n";
+    $("stWarn").textContent = zs ? "⚠ 全角スペース " + zs + "個" : "";
+    $("stTotal").textContent = "全 " + lineCount + " 行";
+  }
+  syncScroll();
+  updateCursorInfo();
+}
+
+/* スクロールを行番号・影・現在行にそろえる */
+function syncScroll() {
+  const y = editor.scrollTop, x = editor.scrollLeft;
+  gutterInner.style.transform = "translateY(" + (-y) + "px)";
+  mirrorInner.style.transform = "translate(" + (-x) + "px," + (-y) + "px)";
+  positionCurLine();
+}
+function positionCurLine() {
+  const ln = lineOf(editor.selectionStart);
+  curLineEl.style.top = (PAD_TOP + (ln - 1) * lineHeight() - editor.scrollTop) + "px";
+}
+
+/* カーソルの位置（行・列）と選択範囲を表示 */
+let lastCurLine = 0, lastSel = "";
+function updateCursorInfo() {
+  const s = editor.selectionStart, e = editor.selectionEnd;
+  const ln = lineOf(e);
+  const col = e - lineStart(ln) + 1;
+  $("stPos").innerHTML = "<b>" + ln + "</b> 行，<b>" + col + "</b> 列";
+  if (s !== e) {
+    const l1 = lineOf(s), l2 = lineOf(e - 1 >= s ? e - 1 : e);
+    $("stSel").textContent = "選択中：" + (l2 - l1 + 1) + " 行・" + (e - s) + " 文字";
+  } else $("stSel").textContent = "";
+  // 行番号の色
+  const curLn = lineOf(s);
+  const selKey = s + ":" + e;
+  if (curLn !== lastCurLine || selKey !== lastSel) {
+    gutterInner.querySelectorAll(".cur,.sel").forEach(d => d.classList.remove("cur", "sel"));
+    if (s !== e) {
+      const l1 = lineOf(s), l2 = lineOf(Math.max(s, e - 1));
+      for (let i = l1; i <= l2 && i <= 2000; i++) { const d = gutterInner.children[i - 1]; if (d) d.classList.add("sel"); }
+    }
+    const d = gutterInner.children[curLn - 1]; if (d) d.classList.add("cur");
+    lastCurLine = curLn; lastSel = selKey;
+  }
+  curLineEl.style.display = s === e ? "" : "none";
+  positionCurLine();
+}
+editor.addEventListener("scroll", syncScroll);
+document.addEventListener("selectionchange", () => { if (document.activeElement === editor) updateCursorInfo(); });
+["keyup", "click", "pointerup", "focus"].forEach(ev => editor.addEventListener(ev, () => setTimeout(updateCursorInfo, 0)));
+
+/* 行番号をクリック・ドラッグして行を選ぶ */
+let gutterAnchor = null;
+function lineAtY(clientY) {
+  const r = gutter.getBoundingClientRect();
+  const n = Math.floor((clientY - r.top - PAD_TOP + editor.scrollTop) / lineHeight()) + 1;
+  return Math.max(1, Math.min(n, lineCount));
+}
+function selectLines(a, b) {
+  const l1 = Math.min(a, b), l2 = Math.max(a, b);
+  editor.focus();
+  editor.setSelectionRange(lineStart(l1), lineEndWithBreak(l2));
+  rememberCursor();
+  updateCursorInfo();
+}
+gutter.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  const n = lineAtY(e.clientY);
+  if (e.shiftKey && document.activeElement === editor) gutterAnchor = lineOf(editor.selectionStart);
+  else gutterAnchor = n;
+  selectLines(gutterAnchor, n);
+  gutter.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    // 上下のはしにきたら自動でスクロール
+    const r = gutter.getBoundingClientRect();
+    if (ev.clientY < r.top + 10) editor.scrollTop -= lineHeight();
+    else if (ev.clientY > r.bottom - 10) editor.scrollTop += lineHeight();
+    selectLines(gutterAnchor, lineAtY(ev.clientY));
+  };
+  const up = () => {
+    gutter.removeEventListener("pointermove", move);
+    gutter.removeEventListener("pointerup", up);
+    gutter.removeEventListener("pointercancel", up);
+  };
+  gutter.addEventListener("pointermove", move);
+  gutter.addEventListener("pointerup", up);
+  gutter.addEventListener("pointercancel", up);
+});
+gutter.addEventListener("wheel", (e) => { editor.scrollTop += e.deltaY; e.preventDefault(); }, { passive: false });
+
+/* キー操作：Enter で字下げを引きつぐ／Tab・Shift+Tab で字下げ */
+function replaceRange(s, e, text, selS, selE) {
+  editor.setSelectionRange(s, e);
+  editor.setRangeText(text, s, e, "end");
+  if (selS != null) editor.setSelectionRange(selS, selE);
+  rememberCursor();
+  onEdit();
+}
 editor.addEventListener("keydown", (e) => {
-  if (e.key === "Tab" && !e.shiftKey) {
+  if (e.isComposing || e.keyCode === 229) return;      // 日本語の変換中は何もしない
+  const v = editor.value, s = editor.selectionStart, en = editor.selectionEnd;
+
+  if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    const ls = v.lastIndexOf("\n", s - 1) + 1;
+    const indent = (v.slice(ls, s).match(/^[ \t]*/) || [""])[0];
     e.preventDefault();
-    editor.setRangeText("  ", editor.selectionStart, editor.selectionEnd, "end");
-    onEdit();
+    commitHistory();
+    replaceRange(s, en, "\n" + indent);
+    return;
+  }
+
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const multi = v.slice(s, en).includes("\n");
+    if (!multi && !e.shiftKey) { replaceRange(s, en, "  "); return; }
+    // 選んだ行（またはカーソルの行）をまとめて字下げ／字下げをもどす
+    commitHistory();
+    const l1 = lineOf(s), l2 = lineOf(en > s && v[en - 1] === "\n" ? en - 1 : en);
+    const from = lineStart(l1), to = l2 < lineStarts.length ? lineStarts[l2] - 1 : v.length;
+    const lines = v.slice(from, to).split("\n");
+    let firstDelta = 0, total = 0;
+    const out = lines.map((line, i) => {
+      if (!e.shiftKey) { if (i === 0) firstDelta = 2; total += 2; return "  " + line; }
+      const m = line.match(/^( {1,2}|\t)/);
+      const cut = m ? m[0].length : 0;
+      if (i === 0) firstDelta = -cut;
+      total -= cut;
+      return line.slice(cut);
+    }).join("\n");
+    if (multi) replaceRange(from, to, out, from, from + out.length);
+    else { const ns = Math.max(from, s + firstDelta); replaceRange(from, to, out, ns, ns); }
+    return;
   }
 });
+
+/* 文字の大きさ */
+function setFontSize(px) {
+  px = Math.max(11, Math.min(28, px));
+  $("codeWrap").style.setProperty("--efs", px + "px");
+  try { localStorage.setItem(FONT_KEY, String(px)); } catch (e) {}
+  lineCount = 0; lastRenderedText = null; refreshEditor();
+}
+function getFontSize() { return parseFloat(getComputedStyle($("codeWrap")).getPropertyValue("--efs")) || 15; }
+$("btnFontDown").onclick = () => setFontSize(getFontSize() - 1);
+$("btnFontUp").onclick = () => setFontSize(getFontSize() + 1);
+try { const f = parseFloat(localStorage.getItem(FONT_KEY)); if (f) $("codeWrap").style.setProperty("--efs", f + "px"); } catch (e) {}
+window.addEventListener("resize", () => syncScroll());
 editor.addEventListener("input", onEdit);
 $("studentNo").addEventListener("change", () => { $("studentNo").value = cleanNo($("studentNo").value); saveState(); });
 $("studentNo").addEventListener("input", () => { saveState(); if (currentTab === CHECK_TAB) renderChecks(); });
