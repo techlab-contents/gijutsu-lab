@@ -947,6 +947,33 @@ function rememberCursor() { lastCursor = [editor.selectionStart, editor.selectio
 ["click", "keyup", "input", "select", "pointerup", "touchend", "focus"].forEach(ev =>
   editor.addEventListener(ev, () => setTimeout(rememberCursor, 0)));
 document.addEventListener("selectionchange", () => { if (document.activeElement === editor) rememberCursor(); });
+
+/* ---------- 「ここに挿入」の自動字下げ ----------
+   前の行が <body> や <ul> のような開始タグ、または「{」で終わっていれば、それより1段（2文字）深く。
+   それ以外は前の行と同じ深さにそろえる。 */
+const NO_INDENT_TAGS = /^(html|meta|link|img|br|hr|input|!doctype)$/i;
+function prevNonBlankLine(v, ls) {
+  let end = ls - 1;
+  while (end >= 0) {
+    const start = v.lastIndexOf("\n", end - 1) + 1;
+    const line = v.slice(start, end);
+    if (line.trim() !== "") return line;
+    end = start - 1;
+  }
+  return "";
+}
+function autoIndent(line) {
+  const ind = (line.match(/^[ \t]*/) || [""])[0];
+  const t = line.trim();
+  if (/\{$/.test(t)) return ind + "  ";
+  const m = t.match(/<([A-Za-z!][\w-]*)[^<>]*>$/);       // 行の最後が開始タグ
+  if (m && !t.endsWith("/>") && !NO_INDENT_TAGS.test(m[1]) &&
+      !new RegExp("</" + m[1] + "\\s*>", "i").test(t)) return ind + "  ";
+  return ind;
+}
+function indentCode(code, base) {
+  return code.split("\n").map(l => (l.trim() === "" ? "" : base + l)).join("\n");
+}
 function insertCode(code) {
   const len = editor.value.length;
   let s = Math.min(lastCursor[0], len), e = Math.min(lastCursor[1], len);
@@ -954,13 +981,39 @@ function insertCode(code) {
   if (opened != null) { s = e = opened; }
   commitHistory();
   editor.focus();
-  editor.setSelectionRange(s, e);
-  // 複数行のコードは前後で改行して、行の途中に入らないようにする
-  if (code.includes("\n")) {
-    if (s > 0 && editor.value[s - 1] !== "\n") code = "\n" + code;
-    if (editor.value[e] !== "\n") code = code + "\n";
+  const v = editor.value;
+  const ls = v.lastIndexOf("\n", s - 1) + 1;                 // 入れる行の先頭
+  let le = v.indexOf("\n", e); if (le < 0) le = v.length;     // 入れる行の終わり
+  const before = v.slice(ls, s), after = v.slice(e, le);
+  const multi = code.includes("\n");
+  let from = s, to = e, text, caret;
+
+  if (before.trim() !== "" && after.trim() === "") {
+    // 行の最後：次の行に、前の行に合わせた字下げで入れる（続けて何回押しても1行ずつ並ぶ）
+    const body = indentCode(code, autoIndent(v.slice(ls, s)));
+    from = to = le;
+    text = "\n" + body;
+    caret = le + text.length;
+  } else if (before.trim() !== "") {
+    // 行の途中：1行のコードはそのまま。複数行は改行して、次の行から字下げして入れる
+    if (!multi) { text = code; caret = s + code.length; }
+    else {
+      const base = autoIndent(v.slice(ls, s));
+      const body = indentCode(code, base);
+      text = "\n" + body + (after.trim() !== "" ? "\n" + (before.match(/^[ \t]*/) || [""])[0] : "");
+      caret = s + 1 + body.length;
+    }
+  } else {
+    // 行の先頭や空いた行：前後の行を見て字下げをそろえ、1行（または複数行）として入れる
+    const base = autoIndent(prevNonBlankLine(v, ls));
+    const body = indentCode(code, base);
+    from = ls;                                       // 行の先頭のすき間は入れなおす
+    if (after.trim() !== "") { text = body + "\n" + before; }   // うしろの行は元の字下げのまま
+    else { text = body; to = le; }                   // 空いた行はそのまま置きかえる
+    caret = from + body.length;
   }
-  editor.setRangeText(code, s, e, "end");
+  editor.setRangeText(text, from, to, "end");
+  editor.setSelectionRange(caret, caret);
   rememberCursor();
   onEdit();
   toast("コードを挿入しました");
