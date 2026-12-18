@@ -762,11 +762,11 @@ const LESSONS = [
       { type: "note", html: "<b>見やすさのコツ</b>：使う色は3色くらいまで。背景がうすい色なら文字はこい色に。" },
       { type: "h", text: "イラストを入れる" },
       { type: "p", html: "入れたい場所をクリックしてから、<b>「イラスト」タブ</b>で「ここに挿入」を押します。次のようなタグが入ります。" },
-      { type: "code", label: "画像のタグ（しくみ）", code: "<img src=\"img/school.svg\" alt=\"学校\" width=\"120\">", noInsert: true },
+      { type: "code", label: "画像のタグ（しくみ）", code: "<img src=\"img/school.svg\" alt=\"学校\" style=\"width: 120px;\">", noInsert: true },
       { type: "list", items: [
         "<code>src</code>：画像ファイルの場所。<code>img/school.svg</code> は「img フォルダの中の school.svg」という意味。<code>school</code> の部分を <code>book</code> などに変えると、別のイラストになる（名前は「イラスト」タブで確認）。",
         "<code>alt</code>：画像の説明。目の不自由な人の読み上げや、画像が出ないときに使われます。",
-        "<code>width</code>：画像の横幅。数字を変えると大きさが変わります。",
+        "<code>style=\"width: 120px;\"</code>：画像の横幅。<b>px（ピクセル）</b>は画面の点の数で、120px は親指の長さくらい。数字を大きくすると大きくなる。<code>width: 50%;</code> と書くと、ページの横幅の半分になる。",
       ] },
       { type: "code", label: "イラストを右に寄せて、文章を横に回りこませるCSS", code: "img {\n  float: right;\n  margin-left: 10px;\n}" },
       { type: "h", text: "作業時間" },
@@ -1017,12 +1017,12 @@ function renderIcons() {
     <p>コードの入れたい場所をクリックしてから「ここに挿入」を押します。</p>
     <p class="note">ここにあるイラストは、この教材のためにつくったものなので、自由に使えます。<b>写真やネットの画像は使いません。</b></p>
     ${cards}
-    <p>大きさは <code>width="120"</code> の数字で変えられます。くわしくは「第2回」タブを見よう。</p>`;
+    <p>大きさは <code>style="width: 120px;"</code> の数字で変えられます（px＝ピクセル。画面の点の数）。<code>200px</code> にすると大きく、<code>60px</code> にすると小さくなります。くわしくは「第2回」タブを見よう。</p>`;
   guideBody.querySelectorAll("[data-icon]").forEach(btn => {
     btn.addEventListener("mousedown", (e) => e.preventDefault());
     btn.onclick = () => {
       const ic = ICONS[Number(btn.dataset.icon)];
-      insertCode(`<img src="${ICON_DIR}${ic.file}.svg" alt="${ic.name}" width="120">`);
+      insertCode(`<img src="${ICON_DIR}${ic.file}.svg" alt="${ic.name}" style="width: 120px;">`);
     };
   });
 }
