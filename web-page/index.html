@@ -792,10 +792,17 @@ function esc(s) {
 }
 
 /* ---------- カーソル位置に挿入 ---------- */
-let lastCursor = null;
-editor.addEventListener("blur", () => { lastCursor = [editor.selectionStart, editor.selectionEnd]; });
+/* カーソルの位置は、コード欄をクリック・タップしたり文字を打ったりするたびに記録する。
+   （以前は「コード欄から離れたとき」だけ記録していたため、説明欄をスクロールしたあとに
+     コード欄をクリックし直すと、古い位置に挿入されることがあった） */
+let lastCursor = [0, 0];
+function rememberCursor() { lastCursor = [editor.selectionStart, editor.selectionEnd]; }
+["click", "keyup", "input", "select", "pointerup", "touchend", "focus"].forEach(ev =>
+  editor.addEventListener(ev, () => setTimeout(rememberCursor, 0)));
+document.addEventListener("selectionchange", () => { if (document.activeElement === editor) rememberCursor(); });
 function insertCode(code) {
-  const [s, e] = lastCursor || [editor.selectionStart, editor.selectionEnd];
+  const len = editor.value.length;
+  const s = Math.min(lastCursor[0], len), e = Math.min(lastCursor[1], len);
   commitHistory();
   editor.focus();
   editor.setSelectionRange(s, e);
@@ -805,7 +812,7 @@ function insertCode(code) {
     if (editor.value[e] !== "\n") code = code + "\n";
   }
   editor.setRangeText(code, s, e, "end");
-  lastCursor = null;
+  rememberCursor();
   onEdit();
   toast("コードを挿入しました");
 }
