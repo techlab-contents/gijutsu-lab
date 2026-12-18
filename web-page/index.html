@@ -1688,16 +1688,26 @@ function renderGutter(text) {
   const ph = new RegExp(FOLD_SRC);
   let h = "";
   for (let i = 1; i <= lines.length; i++) {
-    let mark = "";
-    const m = lines[i - 1].match(ph);
-    if (m) mark = `<span class="fb closed" data-unfold="${m[1]}" title="開く">▸</span>`;
-    else if (foldable[i]) mark = `<span class="fb" data-fold="${i}" title="たたむ">▾</span>`;
-    else mark = `<span class="fb"></span>`;
+    let mark = `<span class="fb"></span>`;
+    const next = i < lines.length ? lines[i].match(ph) : null;   // 次の行がたたんだ行か
+    if (next && foldable[i] === i + 2) {
+      // たたんである：同じ場所（開始タグの行）の ▸ で開く
+      mark = `<span class="fb closed" data-unfold="${next[1]}" title="開く">▸</span>`;
+    } else if (lines[i - 1].match(ph)) {
+      mark = `<span class="fb"></span>`;          // たたんだ行そのものには矢印を出さない
+      if (!(i > 1 && foldable[i - 1] === i + 1)) {  // 念のため：開始タグが見つからないときはここで開けるようにする
+        const m = lines[i - 1].match(ph);
+        mark = `<span class="fb closed" data-unfold="${m[1]}" title="開く">▸</span>`;
+      }
+    } else if (foldable[i]) {
+      mark = `<span class="fb" data-fold="${i}" title="たたむ">▾</span>`;
+    }
     h += "<div>" + mark + "<span class=\"ln\">" + i + "</span></div>";
   }
   gutterInner.innerHTML = h;
   gutterInner.style.minWidth = (String(lines.length).length + 3.5) + "ch";
   lastCurLine = 0; lastSel = "";      // 行番号の色をつけ直す
+  updateFoldHeadButton();
 }
 
 /* 色分け：たたんだ行だけは別の見た目にする */
@@ -1719,6 +1729,7 @@ function foldLine(n) {
   const to = lineStarts[close - 1] - 1;             // 閉じタグの行の直前の改行の位置
   if (to <= from) return;
   const hidden = editor.value.slice(from, to);
+  if (new RegExp("^" + FOLD_SRC + "$").test(hidden)) return;   // もうたたんである
   const count = close - n - 1;
   const indent = (hidden.match(/^[ \t]*/) || [""])[0];
   const id = String(++foldSeq);
@@ -1776,13 +1787,23 @@ editor.addEventListener("beforeinput", (e) => {
 });
 
 /* head をたたむ／すべて開くボタン */
+function updateFoldHeadButton() {
+  const btn = $("btnFoldHead"); if (!btn) return;
+  const headFolded = /<head[^>]*>\n[ \t]*⋯ \d+行をたたんでいます/.test(editor.value);
+  btn.textContent = headFolded ? "▾ head を開く" : "▸ head をたたむ";
+}
 $("btnFoldHead").addEventListener("mousedown", (e) => e.preventDefault());
 $("btnUnfoldAll").addEventListener("mousedown", (e) => e.preventDefault());
 $("btnFoldHead").onclick = () => {
   refreshEditor();
   const n = Object.keys(foldable).map(Number).find(i => /^\s*<head(\s|>)/i.test(editor.value.slice(lineStarts[i - 1], lineEndWithBreak(i))));
-  if (n) { foldLine(n); toast("head（タイトルやCSS）をたたみました"); }
-  else toast("head はもうたたまれています");
+  if (!n) return;
+  const ph = editor.value.slice(lineStarts[n], lineEndWithBreak(n + 1)).match(new RegExp(FOLD_SRC));
+  if (ph && foldable[n] === n + 2) {      // もうたたんである → 開く
+    commitHistory(); unfoldId(ph[1]); commitHistory();
+    toast("head を開きました");
+  } else { foldLine(n); toast("head（タイトルやCSS）をたたみました"); }
+  updateFoldHeadButton();
 };
 $("btnUnfoldAll").onclick = () => { toast(unfoldAll() ? "すべて開きました" : "たたんでいるところはありません"); };
 
